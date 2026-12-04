@@ -1,0 +1,55 @@
+# Cambios
+
+## 2026-12-03 — Fase 1 / Iteración 1 — Fundamentos y pendientes privados
+
+- Inicialización desde directorio vacío: Next.js App Router, React, TypeScript estricto, Tailwind, Prisma PostgreSQL y Auth.js estable con Google.
+- Landing, diseño cálido morado/carbón, modos claro/oscuro, dashboard sin datos simulados, captura rápida y edición.
+- CRUD por propietario, validación estricta, origen requerido, límite de cuerpo, cuota atómica persistente y errores sin detalles sensibles.
+- Fechas límite y planeadas independientes; organización por categoría, prioridad, búsqueda, resueltos y zona horaria.
+- Exportación de perfil/pendientes y eliminación de cuenta, sesiones y tareas; aviso de privacidad provisional.
+- Migración: prisma/migrations/202612030001_foundations/migration.sql generada desde el esquema, todavía no aplicada.
+- Corrección: Zod aplicaba defaults de creación en parches; esquema PATCH separado y prueba de regresión para no borrar fechas/categorías al completar.
+- Decisiones: Google evita contraseñas propias; Prisma 6/next-auth 4 estables. Webpack sustituye Turbopack debido a permiso de junction en Windows.
+- Archivos principales: src/app, src/components, src/lib, prisma, tests, configuración y documentación raíz.
+- Validación: generación de cliente y SQL ejecutadas; esquema validado con URLs ficticias; 15 pruebas de dominio y autorización con dobles pasaron. Producción compila. Landing desktop clara/oscura y móvil 390px observadas; acceso indica configuración faltante. Corregido aviso de scroll de Next. Estado y límites en PROJECT_CONTEXT.md.
+- Pendientes: PostgreSQL/OAuth no disponibles en la sesión, pruebas reales de persistencia y cuenta, lanzamiento legal y operativo. No commits, push ni despliegue.
+
+## 2026-12-03 — Ubicación del proyecto
+
+- Traslado solicitado a C:\Users\alexi\Desktop\Projects\Web_pages\encamotados.
+- Sin cambios funcionales ni de esquema; se conservan código, documentación y dependencias.
+- Verificación del traslado: comparación SHA-256 de archivos propios antes y después; el resultado se comunica en la sesión.
+
+
+## 2026-12-04 — Fase 1 / Iteración 1 — Corrección de base para OAuth
+
+- Causa de P2021/public.Account: migración inicial pendiente en Neon.
+- Verificado que DATABASE_URL agrupada y DIRECT_URL directa apuntan al mismo host/base, sin imprimir secretos.
+- Aplicada 202612030001_foundations mediante prisma migrate deploy; sin reset ni cambios al SQL.
+- Validación real: consultas de solo lectura con Prisma a Account, User, Session, Task, RateLimit y VerificationToken correctas.
+- Aviso de hidratación analizado aparte: atributos externos de extensiones; no se modificó código ni se ocultaron avisos.
+- Archivos actualizados: PROJECT_CONTEXT.md, ROADMAP.md y CHANGELOG.md. Árbol sin cambios.
+- Pendiente: usuario reintenta OAuth; no se afirma sesión completa ni CRUD end-to-end. Sin cambios TypeScript: no se repiten build/pruebas de código.
+
+
+## 2026-12-04 — Iteración 2 — UI cotidiana y centrado del popup
+
+- Dashboard sin barra lateral; captura principal, chips de navegación y pendientes redondeados.
+- Categorías precargadas con recomendación local/servidor, fallback Otros y edición manual conservada; 33 pruebas y TypeScript aprobados durante implementación.
+- Diálogo extraído a task-dialog.tsx; detalles secundarios plegables.
+- Corregida posición superior izquierda del diálogo: inset 0 y margin auto explícitos; variante móvil también centrada con límites de viewport y scroll interno.
+- Archivos: dashboard.tsx, task-dialog.tsx, categories.ts, tasks.ts, layout.tsx, everyday.css y pruebas de categorías/tareas. Sin migraciones.
+- Revisión visual pendiente: Computer Use bloqueado al no identificar URL de Chrome; no se afirma validación visual.
+
+
+## 2026-12-04 — Iteración 2 — Selectores pill e iconos
+
+- PillSelect compartido: trigger y opciones redondeadas, combobox/listbox, flechas, Home/End, Enter/Espacio, búsqueda por teclado, Escape, clic fuera y valor de FormData mediante input oculto.
+- Aplicado en captura, filtros, categoría/prioridad de edición y zona horaria.
+- Iconos Lucide por categoría en extremo derecho del pendiente, opuesto a completar. Texto de categoría conservado; iconos decorativos no duplican etiquetas accesibles.
+- Archivos: pill-select.tsx, category-icon.tsx, pill-select.css, dashboard.tsx, task-dialog.tsx, preferences.tsx y layout.tsx. Sin migraciones ni cambios de autorización.
+- TypeScript aprobado. Compilación y revisión de controles en curso al escribir esta entrada; resultado se agrega al cierre.
+
+
+- Cierre de validación: TypeScript y next build --webpack completados correctamente. Navegador en página aislada temporal: menú pill e iconos observados en escritorio y móvil 390px; flecha+Enter cambió Casa a Finanzas, FormData entregó Finanzas y Escape cerró menú. Sin acceso a datos reales. Ruta temporal de QA retirada al terminar. No se repiten pruebas de dominio porque no cambió esa lógica. Revisión dentro del modal con sesión real sigue pendiente.
+

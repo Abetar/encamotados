@@ -1,0 +1,92 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+enum TaskStatus {
+  OPEN
+  DONE
+}
+enum Priority {
+  LOW
+  NORMAL
+  HIGH
+}
+enum TaskKind {
+  ACTION
+  WAITING
+  PROMISE
+  RECURRING
+  TOGETHER
+  IDEA
+}
+model User {
+  id String @id @default(cuid())
+  name String?
+  email String? @unique
+  emailVerified DateTime?
+  image String?
+  locale String @default("es-MX")
+  timezone String @default("America/Mexico_City")
+  accounts Account[]
+  sessions Session[]
+  tasks Task[]
+}
+model Account {
+  id String @id @default(cuid())
+  userId String
+  type String
+  provider String
+  providerAccountId String
+  refresh_token String? @db.Text
+  access_token String? @db.Text
+  expires_at Int?
+  token_type String?
+  scope String?
+  id_token String? @db.Text
+  session_state String?
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+model Session {
+  id String @id @default(cuid())
+  sessionToken String @unique
+  userId String
+  expires DateTime
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+model VerificationToken {
+  identifier String
+  token String @unique
+  expires DateTime
+  @@unique([identifier, token])
+}
+model Task {
+  id String @id @default(cuid())
+  ownerId String
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title String @db.VarChar(200)
+  description String @default("") @db.VarChar(5000)
+  kind TaskKind @default(ACTION)
+  status TaskStatus @default(OPEN)
+  priority Priority @default(NORMAL)
+  category String @default("Personal") @db.VarChar(60)
+  dueOn String? @db.VarChar(10)
+  plannedOn String? @db.VarChar(10)
+  followUpOn String? @db.VarChar(10)
+  estimateMinutes Int?
+  completedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([ownerId, status, dueOn])
+}
+model RateLimit {
+  key String @id
+  windowStart DateTime
+  hits Int @default(1)
+}

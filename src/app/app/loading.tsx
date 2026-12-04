@@ -1,0 +1,1 @@
+export default function Loading() { return <main id="main" className="dashboard" aria-busy="true" aria-label="Cargando tus pendientes"><div className="skeleton"/><div className="skeleton"/><div className="skeleton"/></main>; }
