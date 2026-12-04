@@ -1,6 +1,6 @@
 import { recommendCategory } from '../categories';
 import { todayIn } from '../tasks';
-import { detectDate } from './dates';
+import { detectDate, hasExplicitDeadline } from './dates';
 import { detectTime } from './times';
 
 export type Interpretation = {
@@ -39,7 +39,7 @@ export function interpretTask(title: string, timezone: string, now = new Date())
     [/\ben la calle\b/, 'Calle'], [/\b(?:con|en) (?:la )?computadora\b/, 'Computadora'],
   ] as const;
   const priority = /\burgente\b|\bprioridad alta\b/.test(text) && !/\bno (?:es |tan |muy )?urgente\b|\bsin urgencia\b/.test(text) ? 'HIGH' : null;
-  const due = /\b(pagar|pago|vence|vencimiento|fecha limite|a mas tardar|renovar)\b/.test(text);
+  const due = /\b(pagar|pago|renovar)\b/.test(text) || hasExplicitDeadline(text);
   return {
     category: recommendCategory(title),
     date: dates.value ? { field: due ? 'dueOn' : 'plannedOn', value: dates.value, label: dates.reference ?? dates.value } : null,

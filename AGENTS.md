@@ -34,3 +34,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+- Texto y dictado comparten capture-engine; todo dictado y captura múltiple requieren revisión antes de persistir. No guardar audio ni transcript original; solo campos confirmados. Mantener alternativa de teclado y aviso sobre reconocimiento remoto del navegador. Recordatorios permanecen UNSCHEDULED hasta tener ejecución real.

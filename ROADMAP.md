@@ -77,7 +77,7 @@ Siguiente iteración: aceptación de captura y acciones con sesión y Android re
 - [x] Creación rápida y detallada comparten interpretación; edición histórica preservada.
 - [x] Variantes coloquiales de días y relativos, suscripciones y horas en palabras/formato24h con ambigüedad explícita.
 - [x] 112 pruebas, TypeScript y QA aislada de editor con Netflix mañana y antes de las seis de la tarde.
-- [ ] Persistencia de horarios, intención antes de/a las y resolución opcional am/pm/DST.
+- [x] Persistencia de horarios e intención antes de/a las (iteración 6); resolución am/pm/DST sigue pendiente.
 - [ ] Motor de recordatorios y Web Push opt-in con scheduler servidor; no simular con temporizadores de página.
 
 
@@ -87,3 +87,23 @@ Siguiente iteración: aceptación de captura y acciones con sesión y Android re
 - [x] Reduced-motion definido; escritura real necesaria antes de mostrar un pendiente nuevo.
 - [ ] Validar percepción en Android físico, reducir movimiento y captura con filtros activos.
 
+
+## Iteración 6 — Captura conversacional y voz
+
+- [x] Cerrar validación pendiente de animaciones y compilación anterior.
+- [x] Motor compartido texto/voz; candidatos múltiples, fechas compartidas por grupo, correcciones y negaciones soportadas.
+- [x] Revisión obligatoria múltiple/dictado; edición, descarte y reintento sin perder candidatos.
+- [x] Reconocimiento de navegador es-MX, parciales, detener/cancelar, límite aproximado 60s y teclado alternativo.
+- [x] Persistir horas, zona, AT/BEFORE e intención condicional/recurrencia, sin activar avisos.
+- [x] Lotes atómicos privados e idempotentes, validación y pruebas reales PostgreSQL con rollback.
+- [x] QA de dictado simulado, revisión/edición/descarte y confirmación.
+- [ ] Micrófono/permisos reales, Chrome Android físico y aceptación HTTP con dos cuentas.
+- [ ] Resolver am/pm/DST y construir scheduler/Push antes de activar recordatorios; recurrencias sin ejecución.
+
+- [x] Diagnosticar rechazo Chrome localhost: Permissions-Policy bloqueaba micrófono. Corregido a microphone=(self). Falta aceptación con voz real tras reiniciar y recargar.
+
+
+- [x] Corregir dictado enumerado real: facturación y proveedores separados; limpiar conectores y distinguir máximo como límite/cantidad.
+- [x] Reconocer infinitivos en introducciones claras y avisar sobre fragmentos separados no interpretables; vista previa por candidatos.
+- [ ] Repetir frase real con micrófono y confirmar dos candidatos, categoría, destinatario y fechas; ampliar reglas según fallos observados.
+- [x] Reproducir y corregir segundo dictado real: prefijo para el siguiente lunes + mandar, dos candidatos independientes; controles de complementos y variantes temporales.

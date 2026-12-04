@@ -1,5 +1,6 @@
 import { taskInput } from './tasks';
 import { interpretTask } from './interpretation';
+import { inferredTiming } from './timing';
 
 // Explicit keys (including null dates and NORMAL priority) always override inference.
 // No inference runs on PATCH or on historical records.
@@ -11,5 +12,6 @@ export function resolveTaskCreation(raw: unknown, timezone: string, now = new Da
     if (!Object.hasOwn(raw as object, field)) data[field] = interpretation.date.value;
   }
   if (!Object.hasOwn(raw as object, 'priority') && interpretation.priority) data.priority = interpretation.priority;
+  if (!Object.hasOwn(raw as object, 'timing')) data.timing = inferredTiming(data.title, timezone, interpretation, data);
   return data;
 }

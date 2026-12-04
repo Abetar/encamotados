@@ -93,3 +93,38 @@
 - TypeScript aprobado y UI revisada con fixture aislada retirada. Compilación final en curso. Pruebas previas de dominio:112; no se repiten al no cambiar lógica de negocio.
 - Pendiente: revisión en Android físico y preferencia reducir movimiento en sistema real. Sin push/despliegue.
 
+
+- Cierre de iteración5 al retomar: compilación Webpack y TypeScript completada sin errores; no rutas de QA ni despliegue.
+
+
+## 2026-12-04 — Iteración 6
+
+- Motor conversacional compartido para texto y dictado, revisión obligatoria múltiple/voz y correcciones manuales.
+- SpeechRecognition es-MX opcional, sin audio almacenado; fallback teclado y aviso de posible reconocimiento remoto.
+- Timing JSON nullable, recibos por propietario y POST batch atómico/idempotente. Migración aditiva aplicada; sin reinterpretar históricos.
+- 139 pruebas aprobadas, integración batch Neon y smoke PostgreSQL con rollback; QA de dictado simulado/edición/descarte/confirmación. Micrófono real y dos cuentas por HTTP pendientes.
+- Documentación y HANDOFF actualizados. Sin nuevas dependencias, commit, push ni despliegue. Avisos/recurrencia no programados.
+- Cierre: compilación Webpack/TypeScript final aprobada, 139 pruebas aprobadas y diff --check sin errores. Fixture QA eliminada y servidor de prueba propio detenido.
+
+## 2026-12-04 — Diagnóstico de dictado
+- Separados not-allowed, service-not-allowed, audio-capture y network: ya no se atribuyen todos los rechazos al permiso del micrófono. Reporte real Chrome/localhost sin solicitud de permiso; causa aún no identificada.
+- Verificación del ajuste: TypeScript y compilación final Webpack aprobados; diff --check sin errores. No se capturó audio ni se cambiaron permisos del usuario.
+
+## 2026-12-04 — Corrección del bloqueo de micrófono
+- Causa real del rechazo Chrome: Permissions-Policy microphone=() en next.config.ts. Cambiado a microphone=(self), manteniendo permiso explícito del navegador y cámara/geolocalización bloqueadas. Pendiente aceptación con voz real tras reiniciar/recargar.
+- Verificado por HTTP HEAD en localhost:3000/acceso: camera=(), microphone=(self), geolocation=(). Build Webpack/TypeScript y diff --check aprobados. No se accedió al micrófono.
+
+## 2026-12-04 — Interpretación de dictado enumerado
+
+- Corregido caso real de facturación y cobro: dos candidatos, destinatarios preservados, mañana planeado y máximo lunes como límite; 7 permanece ambiguo.
+- Infinitivos en posiciones de acción, enumeraciones habladas y conectores temporales completos; avisos ante fragmentos separados no interpretables.
+- Máximo distingue cantidad/plazo; vista previa múltiple ya no mezcla fechas y categoría de todo el párrafo.
+- 145 pruebas aprobadas, una integración opt-in omitida; sin cambios de datos, dependencias ni despliegue. Pendiente aceptación del usuario con voz real.
+- Cierre del ajuste: build Webpack/TypeScript y diff --check aprobados. Sin escrituras de prueba a DB ni acceso automático al micrófono.
+
+## 2026-12-04 — Separación con prefijo temporal
+
+- Reproducido antes de corregir: dictado real facturarle a glassmore + para el siguiente lunes mandar cotización producía un solo candidato.
+- Unificada validación de introducciones entre reconocimiento de infinitivos y segmentación; limpieza completa de modificadores de días. Dos candidatos con fechas independientes y categorías Finanzas/Chamba.
+- Pruebas exactas y cuatro variantes más controles de finalidad/destinatario: 151 aprobadas, una integración opt-in omitida. Sin migración ni despliegue; aceptación de voz real pendiente.
+- Build Webpack/TypeScript y diff --check aprobados al cerrar este arreglo.

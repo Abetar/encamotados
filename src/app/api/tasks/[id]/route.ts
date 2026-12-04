@@ -1,6 +1,7 @@
 import { db } from '@/lib/db';
 import { taskPatch } from '@/lib/tasks';
 import { authorizeMutation, readBody } from '@/lib/http';
+import { timingForDatabase } from '@/lib/task-data';
 type Context = { params: Promise<{ id: string }> };
 export async function PATCH(request: Request, context: Context) {
   try {
@@ -9,8 +10,9 @@ export async function PATCH(request: Request, context: Context) {
     const parsed = taskPatch.safeParse(await readBody(request));
     if (!parsed.success) return Response.json({ error: 'Revisa los campos del pendiente' }, { status: 400 });
     const { id } = await context.params;
+    const { timing, ...fields } = parsed.data;
     const result = await db.task.updateMany({ where: { id, ownerId: auth.userId }, data: {
-      ...parsed.data, ...(parsed.data.status ? { completedAt: parsed.data.status === 'DONE' ? new Date() : null } : {}),
+      ...fields, ...(timing !== undefined ? { timing: timingForDatabase(timing) } : {}), ...(parsed.data.status ? { completedAt: parsed.data.status === 'DONE' ? new Date() : null } : {}),
     } });
     return result.count ? Response.json({ ok: true }) : Response.json({ error: 'Pendiente no encontrado' }, { status: 404 });
   } catch (error) {

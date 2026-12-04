@@ -2,7 +2,7 @@
 
 ## Información general y estado actual
 
-Actualizado: 2026-12-04, America/Mexico_City. Fase 1, iteración 5: microinteracciones y personalidad. Directorio: `C:\Users\alexi\Desktop\Projects\Web_pages\encamotados`.
+Actualizado: 2026-12-04, America/Mexico_City. Fase 1, iteración 6: captura conversacional, dictado y horarios persistidos. Directorio: `C:\Users\alexi\Desktop\Projects\Web_pages\encamotados`.
 
 Objetivo: reducir la carga mental y cerrar asuntos personales/laborales. «Porque la vida no se organiza en sprints». Público inicial mexicano: profesionistas, freelancers, emprendedores, familias, parejas, estudiantes y pequeños equipos. Identidad cálida y ligera; no gestor Agile ni competencia de productividad.
 
@@ -10,7 +10,7 @@ Regla fundamental: el usuario escribe lo que tiene pendiente; la aplicación ayu
 
 Estrategia vigente: web completa optimizada para móvil; Android será el único destino móvil futuro, reutilizando web, autenticación, datos y negocio mediante empaquetado por evaluar. No desarrollar iOS nativo. No implementar TWA/Bubblewrap/PWABuilder, cobros o integraciones comerciales todavía.
 
-Avances confirmados por el usuario al iniciar esta iteración: repositorio Git y GitHub, despliegue funcional Vercel, Google OAuth funcional en producción y Neon. Localmente existe un primer commit `c8434a7`; el estado se revisa con `git --work-tree=<directorio> status --short` porque Git sin work-tree explícito dio error en este entorno. No se cambió configuración Git. No se consultaron tokens, remotos con credenciales ni producción para reconfirmar el reporte del usuario. Esta iteración NO se publicó ni hizo commit/push.
+Avances confirmados por el usuario al iniciar esta iteración: repositorio Git y GitHub, despliegue funcional Vercel, Google OAuth funcional en producción y Neon. Último commit observado `6e58079`; el estado se revisa con `git --work-tree=<directorio> status --short` porque Git sin work-tree explícito dio error en este entorno. No se cambió configuración Git. No se consultaron tokens, remotos con credenciales ni producción para reconfirmar el reporte del usuario. Esta iteración NO se publicó ni hizo commit/push.
 
 ## Funcionalidades y límites
 
@@ -51,7 +51,7 @@ Convención explícita: «viernes» significa la siguiente ocurrencia estrictame
 
 Verbos pagar/renovar y referencias de vencimiento/límite sugieren dueOn; las demás fechas precisas sugieren plannedOn. Esto es una convención corregible, no certeza sobre la intención. La pill muestra etiqueta temporal y distingue Límite/Planeado; puede corregirse con date input, cambiarse de tipo o descartarse. «Urgente» o «prioridad alta» sugiere HIGH, sin fecha inventada; negación de urgencia evita HIGH. Se puede descartar y guardar NORMAL.
 
-Las recurrencias (diaria/semanal/mensual/cada día 15) se detectan pero no se programan. Se suprime inferencia de fecha ante periodicidad y se explica que se guardará un pendiente único. Horas HH:mm y am/pm válidas se detectan; quedan en el título, sin persistir un horario estructurado ni disparar avisos. Una nota lo aclara. Señales de espera, promesa, seguimiento y contextos Casa/Oficina/Calle/Computadora se devuelven como metadatos internos del motor: no cambian kind, no crean personas y no habilitan un comportamiento inexistente. Límites: no es NLP general; rangos, lenguaje indirecto y referencias no soportadas pueden quedar sin interpretación.
+Las recurrencias (diaria/semanal/mensual/cada día 15) se detectan pero no se programan. Se suprime inferencia de fecha ante periodicidad y se explica que se guardará un pendiente único. Horas HH:mm y am/pm válidas se detectan; quedan en el título, con persistencia estructurada agregada en iteración 6, sin disparar avisos. Una nota lo aclara. Señales de espera, promesa, seguimiento y contextos Casa/Oficina/Calle/Computadora se devuelven como metadatos internos del motor: no cambian kind, no crean personas y no habilitan un comportamiento inexistente. Límites: no es NLP general; rangos, lenguaje indirecto y referencias no soportadas pueden quedar sin interpretación.
 
 ## Modelo de datos y migraciones
 
@@ -130,92 +130,146 @@ Nuevos componentes: ViewTabs (vista controlada y pill deslizable) y EmptyState (
 
 POST exitoso y reapertura añaden su id al orden de presentación de la sesión: las burbujas recién agregadas/reabiertas quedan al final del conjunto visible y se resaltan al aparecer. No se cambian prioridad, fechas, orden persistente ni filtros; una tarea que no cumpla el filtro actual sigue fuera de la vista. Al recargar vuelve el orden normal derivado de tareas. No se simula éxito ni se inserta un pendiente antes de guardarse en servidor. Cambio de vista anima contenido sin mover filtros/búsqueda ni perder sus estados.
 
-Archivos nuevos: src/components/view-tabs.tsx, empty-state.tsx y src/app/motion.css; cambios dirigidos en dashboard.tsx y layout.tsx. Sin migraciones/permisos nuevos. TypeScript aprobado. Revisión local aislada: pill activa, cambio a Atrasados, nuevo estado vacío, entrada de burbuja de prueba y apertura del modal centrado; fixture retirada. No se hicieron escrituras reales para probar movimiento. Compilación final en curso al registrar esta entrada. No se repitieron pruebas de dominio porque no cambió interpretación/servidor.
+Archivos nuevos: src/components/view-tabs.tsx, empty-state.tsx y src/app/motion.css; cambios dirigidos en dashboard.tsx y layout.tsx. Sin migraciones/permisos nuevos. TypeScript aprobado. Revisión local aislada: pill activa, cambio a Atrasados, nuevo estado vacío, entrada de burbuja de prueba y apertura del modal centrado; fixture retirada. No se hicieron escrituras reales para probar movimiento. Compilación final Webpack y TypeScript completada correctamente al retomar el trabajo. No se repitieron pruebas de dominio porque no cambió interpretación/servidor.
+
+## Iteración 6 — Captura conversacional y voz
+
+Texto y voz comparten `runCapture` (capture-engine.ts), que utiliza interpretation/conversation.ts y los módulos existentes de fechas, horas, categorías y prioridades. No hay IA externa, modelos locales, Whisper ni dependencias nuevas. El motor es determinístico y limitado a reglas; no equivale a comprensión universal del español.
+
+Flujo: entrada → segmentación de acciones → exclusión de acciones claramente terminadas/negadas → correcciones «no, mejor» → asociación temporal por segmento/grupo → candidatos editables → confirmación → persistencia. Un prefijo temporal compartido se aplica dentro del mismo grupo, no a frases independientes. «Comprar pan y leche» se conserva como una acción. Condiciones se conservan, sin comprobarlas. Recurrencias solo conservan intención. No se inventa am/pm, personas, fechas vagas ni tipos activos. Texto original disponible durante revisión, solo en memoria; título confirmado puede omitir muletillas y expresiones ya estructuradas.
+
+Captura escrita simple conserva Enter; Shift+Enter permite varias líneas. Múltiples candidatos y todo dictado requieren revisión. CaptureReview permite editar título, categoría, fechas, horas, notas y condiciones, descartar y confirmar. Volver conserva el borrador. Fallos conservan candidatos y clave de reintento; nunca se comunica éxito antes de respuesta del servidor. Se limita a 20 candidatos y 6000 caracteres de entrada.
+
+DictationButton utiliza SpeechRecognition/webkitSpeechRecognition en es-MX si existe; acumula resultados finales sin duplicarlos y muestra parciales sin ejecutar el parser por palabra. Detener abre revisión; cancelar conserva el borrador. Incluye errores, limpieza al desmontar y parada aproximada a los 60 segundos, sujeta al navegador. Sin soporte, escribir sigue disponible. El navegador puede usar un servicio remoto de reconocimiento: aviso visible antes de dictar. No se guarda audio ni el transcript original en el backend; solo campos confirmados. Compatibilidad no universal, HTTPS/localhost y permiso de micrófono necesarios. Referencia: https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition . Micrófono físico/Android y permisos reales pendientes de aceptación.
+
+Persistencia: Task.timing es JSON nullable validado con timezone IANA, dueTime/plannedTime HH:mm, dueRelation AT/BEFORE, reminderRequested, condition y recurrenceText. Días civiles siguen en dueOn/plannedOn; no se convierten en instantes UTC ni se resuelven ambigüedades DST. Migración aditiva `202612040002_capture_timing` aplicada en Neon; históricos conservan timing NULL. CaptureSubmission agrega recibos por ownerId+requestId UUID, hash del lote y IDs creados, con cascada del propietario. No guarda transcripciones.
+
+POST /api/tasks/batch usa sesión, origen, cuota, cuerpo limitado y Zod estricto. Máximo 20 tareas, ownerId siempre de sesión. Una transacción crea todas las tareas y recibo; falla completa si una creación falla. Repetir misma clave/cuerpo devuelve mismos IDs; cambiar contenido con esa clave devuelve 409. Conflicto concurrente de clave recupera recibo ganador. Captura rápida también usa lote de uno; POST histórico sigue disponible. Claves cliente conservadas durante reintento en memoria, no garantizan deduplicación tras recargar/perder el borrador. PATCH conserva decisiones explícitas y nunca reinterpreta históricos.
+
+Responsabilidades: conversation interpreta; capture-engine unifica fuentes; speech acumula resultados; CaptureReview confirma; batch persiste de forma atómica; task-data convierte JSON para Prisma; timing valida y expone reminderIntent. Este último solo produce contrato UNSCHEDULED: faltan scheduler, subscriptions, Push, service worker, permisos, preferencias y resolución de horarios ambiguos. La UI informa «Aviso no programado». No hay avisos, repetición automática, verificación de condiciones ni costos nuevos.
+
+Validación: 139 pruebas unitarias aprobadas y una integración opt-in omitida en suite normal. `npm run test:batch-postgres` aprobó integración real Neon con rollback: lote, reintento, conflicto, propietario separado y fallo parcial atómico. `npm run test:postgres` también aprobado con rollback. TypeScript aprobado. QA aislada en navegador: dictado simulado produce dos candidatos, editar/descartar y confirmar conserva selección; no usa micrófono ni guarda datos, fixture eliminada. No sustituye HTTP autenticado con dos cuentas ni prueba de hardware. Compilación final Webpack y TypeScript aprobados; suite final 139 aprobadas y una integración opt-in omitida, ejecutada separadamente con éxito. git diff --check sin errores.
+
+## Diagnóstico de voz en Chrome
+
+Reporte del usuario: Chrome en localhost:3000, permiso global Preguntar primero y sin diálogo; mensaje anterior mezclaba not-allowed y service-not-allowed. DictationButton ahora distingue ambos, audio-capture, network e idioma, con orientación y códigos conocidos sin registrar audio/transcripciones. Causa identificada: next.config.ts enviaba microphone=(), bloqueando entrada de audio por Permissions-Policy aun con permiso del sitio. Corregido a microphone=(self); cámara y geolocalización siguen bloqueadas. Reiniciar servidor y recargar documento antes de repetir dictado. Verificación HTTP HEAD localhost:3000/acceso confirmó camera=(), microphone=(self), geolocation=(); build Webpack/TypeScript y diff --check aprobados. Falta confirmar voz real del usuario tras el arreglo. Cambio solo de mensajes, sin nuevas capturas ni servicios.
+
+## Corrección de interpretación — Dictado enumerado
+
+Caso real: «tengo dos pendientes el primero realizar una facturación para glasmory para el día de mañana a las 7 y cobrar a los proveedores para máximo el día lunes». Ahora conserva dos candidatos: facturación para glasmory planeada mañana, con 7 sin am/pm explícitamente ambiguo; cobrar a proveedores con límite el lunes. Nombres/destinatarios permanecen en el título; conectores de fecha completos se retiran solo al estar unidos a fecha reconocida. No asigna 07:00/19:00 sin evidencia.
+
+conversation.ts reconoce más acciones comunes y también infinitivos fuera del diccionario cuando están al inicio o tras una introducción explícita/temporal, sin inferir acciones desde nombres internos. Separa enumeraciones «el segundo [pendiente] [es]…» además de conjunciones; no divide «pan y leche». Un fragmento separado no interpretable genera aviso visible y conserva texto original para revisión; no se omite silenciosamente. No equivale a comprensión general: frases conjugadas, implícitas y enumeraciones fuera de reglas aún pueden requerir edición.
+
+hasExplicitDeadline en dates.ts se comparte con el motor individual: máximo/como máximo junto a una fecha indica límite; «máximo tres libros» conserva cantidad y no convierte mañana en vencimiento. El dashboard muestra resumen por candidatos para capturas que necesitan revisión, en vez de ofrecer una sola categoría/fecha inferida de todo el párrafo. Revisión y persistencia explícitas se conservan. Sin nuevas dependencias ni cambios de esquema; históricos intactos.
+
+Pruebas: frase reportada exacta, enumeración sin conjunción, infinitivos nuevos, conservación de destinatarios, horarios ambiguos/explícitos, aislamiento de fechas y distinción cantidad/plazo. Suite: 145 aprobadas y una integración PostgreSQL opt-in omitida (sin cambios de persistencia). Build Webpack/TypeScript y diff --check aprobados. Falta aceptación del dictado real actualizado por el usuario.
+
+## Corrección de separación temporal — Segundo dictado real
+
+Texto confirmado por el usuario: «tengo dos pendientes el día de mañana necesito facturarle a glassmore y para el siguiente lunes tengo que mandar la cotización a este nuevo cliente». Se reprodujo el fallo antes del arreglo: una sola acción. Había dos reglas incompatibles de prefijos: findAction aceptaba infinitivos pero segments rechazaba introducciones que empezaban con para; limpieza de días tampoco consumía todos los modificadores. Ahora isActionIntroduction se comparte entre reconocimiento y separación, elimina solo contexto temporal reconocido y valida introducciones explícitas. Se admiten para el siguiente/próximo lunes, lunes que viene y lunes de la siguiente semana. Los complementos de finalidad/destinatario permanecen unidos a su tarea.
+
+Resultado probado con reloj fijo 2026-12-04: Facturarle a glassmore → Finanzas, plannedOn 2026-12-05; Mandar la cotización a este nuevo cliente → Chamba, plannedOn 2026-12-07. Dos candidatos sin aviso falso de fechas ambiguas, conservando original en revisión. Se agregó facturarle/facturarles a la recomendación de Finanzas. Sin cambios de esquema, dependencias ni reinterpretación de históricos.
+
+Validación: build Webpack/TypeScript y diff --check aprobados; 151 pruebas aprobadas y una integración opt-in omitida; incluye la frase exacta, cuatro variantes temporales y controles para no dividir pan y leche ni complementos para enviar/preparar. Pendiente aceptación con dictado real tras recargar; motor continúa siendo de reglas, sin promesa de comprensión universal.
 
 ## HANDOFF — CONTINUACIÓN DEL PROYECTO
 
-Última intervención: iteración5 de movimiento y estados vacíos; validar percepción de animación en Android y opción reducir movimiento. No alterar lógica de pendientes por motivos visuales.
+Último ajuste: segundo dictado real de glassmore/cotización reproducido y corregido mediante introducción de acción compartida. Repetir frase exacta; esperar dos candidatos con fechas independientes. Ver sección anterior y tests/conversation.test.ts.
 
-Último cambio: iteración4, editor nuevo comparte interpretación con captura rápida, variantes coloquiales y módulo de horas. Mantener edición histórica explícita. Siguiente paso: validar ambas entradas reales; después diseñar persistencia de horarios/recordatorios antes de activar Web Push.
+Último ajuste: caso real de facturación/proveedores corregido; repetir dictado enumerado y revisar ambos candidatos, su título y fecha. Consultar sección anterior y tests/conversation.test.ts antes de ampliar reglas.
 
-Última intervención: iteración3 de captura inteligente y acciones, sin migraciones ni nuevos tipos activos. Ver reglas anteriores, `interpretation/`, `capture.ts`, `task-creation.ts`, `capture-suggestions.tsx`, `task-actions.tsx`, cambios dirigidos en dashboard/editor/POST y nuevas pruebas. Documentación actualizada y Git revisado sin sobrescribir trabajo ajeno.
+Desarrollo en iteración 6. Se cerró compilación pendiente de animaciones; se agregaron captura conversacional, revisión múltiple/voz, dictado navegador, horarios persistidos y guardado atómico idempotente. Mantener los módulos y esquema descritos arriba, junto con dashboard.tsx, task-dialog.tsx, capture-review.tsx, dictation-button.tsx y pruebas conversation/speech/batch/batch-postgres. No hay modelos/API de IA ni nuevos tipos activos.
 
-Decisiones firmes: web primero; Android futuro compartiendo web; solo título obligatorio; determinismo sin IA; fecha límite separada de planeada; elección manual siempre gana; PATCH/históricos nunca se reinterpretan. No simular horarios, notificaciones o recurrencias. Checklists y undo se separan por persistencia/concurrencia, no por falta de UI.
-
-Próximo paso lógico: validar flujos completos con sesión de prueba y Android real; no resetear base ni publicar por defecto. Para continuar interpretación solicitar `tasks.ts`, `categories.ts`, `interpretation/*`, `capture.ts`, `task-creation.ts`, POST y pruebas. Para acciones/editor solicitar dashboard/task-actions/task-dialog, PATCH y CSS; para nuevos modelos solicitar schema/migrations y matriz de permisos antes de implementar. Nunca solicitar secretos ni pegarlos en contexto.
+Siguiente paso: aceptación en localhost con sesión real, dos cuentas y Chrome Android físico: permisos/denegación/sin soporte, detener/cancelar, correcciones y reintento ante fallo de red. Revisar ambigüedades lingüísticas reportadas antes de ampliar reglas. Recordatorios y recurrencia siguen incompletos como ejecución; diseñar scheduler/Push y resolver am/pm/DST antes de prometer avisos. Checklists y undo continúan pospuestos. No se hizo commit, push ni despliegue.
 
 ## Árbol de archivos propios
 
-Listado completo relativo a encamotados/. Excluye dependencias, .git, .next, archivos generados/temporales y secretos.
-
 ```text
-encamotados/
-  .env.example
-  .gitignore
-  AGENTS.md
-  CHANGELOG.md
-  next.config.ts
-  package-lock.json
-  package.json
-  postcss.config.mjs
-  prisma/migrations/202612030001_foundations/migration.sql
-  prisma/migrations/migration_lock.toml
-  prisma/schema.prisma
-  PROJECT_CONTEXT.md
-  README.md
-  ROADMAP.md
-  src/app/acceso/page.tsx
-  src/app/api/account/route.ts
-  src/app/api/auth/[...nextauth]/route.ts
-  src/app/api/tasks/[id]/route.ts
-  src/app/api/tasks/route.ts
-  src/app/app/error.tsx
-  src/app/app/loading.tsx
-  src/app/app/page.tsx
-  src/app/app/preferencias/page.tsx
-  src/app/everyday.css
-  src/app/globals.css
-  src/app/layout.tsx
-  src/app/not-found.tsx
-  src/app/page.tsx
-  src/app/pill-select.css
-  src/app/privacidad/page.tsx
-  src/app/smart-capture.css
-  src/app/motion.css
-  src/components/auth-buttons.tsx
-  src/components/brand.tsx
-  src/components/capture-suggestions.tsx
-  src/components/category-icon.tsx
-  src/components/dashboard.tsx
-  src/components/pill-select.tsx
-  src/components/preferences.tsx
-  src/components/task-actions.tsx
-  src/components/task-dialog.tsx
-  src/components/theme.tsx
-  src/components/view-tabs.tsx
-  src/components/empty-state.tsx
-  src/lib/auth.ts
-  src/lib/capture.ts
-  src/lib/categories.ts
-  src/lib/copy.ts
-  src/lib/db.ts
-  src/lib/http.ts
-  src/lib/interpretation/dates.ts
-  src/lib/interpretation/index.ts
-  src/lib/interpretation/times.ts
-  src/lib/task-creation.ts
-  src/lib/tasks.ts
-  src/types/next-auth.d.ts
-  tests/authorization.test.ts
-  tests/categories.test.ts
-  tests/interpretation.test.ts
-  tests/postgres-smoke.mjs
-  tests/server-only.ts
-  tests/tasks.test.ts
-  tests/times.test.ts
-  tsconfig.json
-  vitest.config.ts
+AGENTS.md
+CHANGELOG.md
+next.config.ts
+package-lock.json
+package.json
+prisma\migrations\202612030001_foundations\migration.sql
+prisma\migrations\202612040002_capture_timing\migration.sql
+prisma\migrations\migration_lock.toml
+prisma\schema.prisma
+PROJECT_CONTEXT.md
+README.md
+ROADMAP.md
+src\app\acceso\page.tsx
+src\app\api\account\route.ts
+src\app\api\auth\[...nextauth]\route.ts
+src\app\api\tasks\[id]\route.ts
+src\app\api\tasks\batch\route.ts
+src\app\api\tasks\route.ts
+src\app\app\error.tsx
+src\app\app\loading.tsx
+src\app\app\page.tsx
+src\app\app\preferencias\page.tsx
+src\app\capture-review.css
+src\app\everyday.css
+src\app\globals.css
+src\app\layout.tsx
+src\app\motion.css
+src\app\not-found.tsx
+src\app\page.tsx
+src\app\pill-select.css
+src\app\privacidad\page.tsx
+src\app\smart-capture.css
+src\components\auth-buttons.tsx
+src\components\brand.tsx
+src\components\capture-review.tsx
+src\components\capture-suggestions.tsx
+src\components\category-icon.tsx
+src\components\dashboard.tsx
+src\components\dictation-button.tsx
+src\components\empty-state.tsx
+src\components\pill-select.tsx
+src\components\preferences.tsx
+src\components\task-actions.tsx
+src\components\task-dialog.tsx
+src\components\theme.tsx
+src\components\view-tabs.tsx
+src\lib\auth.ts
+src\lib\batch.ts
+src\lib\capture-engine.ts
+src\lib\capture.ts
+src\lib\categories.ts
+src\lib\copy.ts
+src\lib\db.ts
+src\lib\http.ts
+src\lib\interpretation\conversation.ts
+src\lib\interpretation\dates.ts
+src\lib\interpretation\index.ts
+src\lib\interpretation\times.ts
+src\lib\speech.ts
+src\lib\task-creation.ts
+src\lib\task-data.ts
+src\lib\tasks.ts
+src\lib\timing.ts
+src\types\next-auth.d.ts
+tests\authorization.test.ts
+tests\batch-postgres.test.ts
+tests\batch.test.ts
+tests\categories.test.ts
+tests\conversation.test.ts
+tests\interpretation.test.ts
+tests\postgres-smoke.mjs
+tests\run-batch-postgres.mjs
+tests\server-only.ts
+tests\speech.test.ts
+tests\tasks.test.ts
+tests\times.test.ts
+tsconfig.json
+vitest.config.ts
 ```
+
+
+
+
+Validación del ajuste de diagnóstico de dictado: TypeScript y build Webpack aprobados. Causa posteriormente confirmada por error Permissions policy violation reportado por el usuario; encabezado corregido en next.config.ts. No se pidió ni cambió permiso de micrófono automáticamente.
+
 
 
 

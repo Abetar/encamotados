@@ -41,3 +41,11 @@ La cuota de escritura se persiste en PostgreSQL por usuario y minuto. La autenti
 No es un lanzamiento comercial. El texto de privacidad es provisional: definir responsable, domicilio, contacto ARCO, finalidades, transferencias, conservación, respaldos y contratos con proveedores mediante revisión legal mexicana. Validar restricciones y precios vigentes de Neon/Vercel al contratar; no se ha contratado ningún servicio ni confirmado tarifas.
 
 Referencias técnicas consultadas: [Next.js instalación](https://nextjs.org/docs/app/getting-started/installation), [Auth.js](https://authjs.dev/getting-started), [adaptador Prisma](https://authjs.dev/getting-started/adapters/prisma). Las versiones efectivas se fijan en package-lock.json; no migrar a ejemplos beta sin revisar compatibilidad.
+
+## Captura conversacional y dictado
+
+Escribir un pendiente simple y Enter conserva el flujo rápido. Varias acciones o cualquier dictado abren revisión editable antes de guardar. Shift+Enter agrega una línea. Voz es opcional: usa SpeechRecognition/webkitSpeechRecognition es-MX si el navegador lo ofrece, requiere permiso y HTTPS/localhost, y puede depender de reconocimiento remoto del navegador. No se guarda audio; sin soporte se usa teclado. No hay APIs de IA ni modelos instalados.
+
+Horarios explícitos se guardan con zona y relación a las/antes de; horas ambiguas requieren corrección. Condiciones y recurrencia solo conservan intención. «Aviso no programado» significa que no existe scheduler/notificación todavía.
+
+Aplicar migraciones con `npm run db:deploy`, generar cliente con `npm run db:generate` y reiniciar dev tras cambios Prisma. La migración 202612040002_capture_timing agrega timing nullable y recibos idempotentes; no modifica pendientes históricos. `npm run test:batch-postgres` prueba lotes contra la DB configurada en .env dentro de una transacción revertida; es opt-in y no aplica migraciones.

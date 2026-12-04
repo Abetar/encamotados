@@ -13,6 +13,12 @@ export function civilDate(year: number, month: number, day: number): string | nu
 
 const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const weekdays = ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'];
+const deadlineDate = `(?:hoy|manana|pasado manana|${weekdays.join('|')}|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}/\\d{1,2}/\\d{4}|\\d{1,2} de (?:${months.join('|')}))`;
+// "Máximo tres facturas" is a quantity, not a deadline.
+export function hasExplicitDeadline(text: string): boolean {
+  return /\b(?:a mas tardar|antes de|fecha limite|vence|vencimiento)\b/.test(text)
+    || new RegExp(`\\b(?:como )?maximo\\s+(?:(?:para|el|dia|de|este|proximo|siguiente)\\s+)*${deadlineDate}\\b|\\b${deadlineDate}\\s+(?:como )?maximo\\b`).test(text);
+}
 export type DateDetection = { value: string | null; reference: string | null; uncertain: boolean };
 
 // Civil-day arithmetic avoids host timezone and DST offsets. Input is normalized Spanish.

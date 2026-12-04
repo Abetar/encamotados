@@ -34,6 +34,7 @@ model User {
   accounts Account[]
   sessions Session[]
   tasks Task[]
+  captureSubmissions CaptureSubmission[]
 }
 model Account {
   id String @id @default(cuid())
@@ -80,6 +81,7 @@ model Task {
   plannedOn String? @db.VarChar(10)
   followUpOn String? @db.VarChar(10)
   estimateMinutes Int?
+  timing Json?
   completedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -89,4 +91,13 @@ model RateLimit {
   key String @id
   windowStart DateTime
   hits Int @default(1)
+}
+model CaptureSubmission {
+  ownerId String
+  requestId String @db.VarChar(36)
+  requestHash String @db.VarChar(64)
+  taskIds String[]
+  createdAt DateTime @default(now())
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  @@id([ownerId, requestId])
 }

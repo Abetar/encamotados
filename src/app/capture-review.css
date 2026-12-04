@@ -1,0 +1,20 @@
+.capture-bubble { position: relative; }
+.capture-line textarea { flex: 1; min-width: 0; border: 0; background: transparent; padding: 14px 44px 14px 0; outline: none; resize: vertical; min-height: 52px; max-height: 180px; field-sizing: content; }
+.dictation-controls { padding: 2px 4px 5px; }
+.dictation-controls > .icon-button:first-child { position: absolute; top: 10px; right: 60px; }
+.dictation-controls small { font-size: .8rem; display: block; color: var(--muted); }
+.dictation-controls .dictation-active { background: var(--soft); color: var(--purple); }
+.dictation-preview { padding: 10px 12px; background: var(--soft); border-radius: 14px; font-size: .95rem; color: var(--ink); margin: 7px 0; }
+.review-fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.review-candidates { list-style: none; padding: 0; display: grid; gap: 14px; }
+.review-candidate { border: 1px solid var(--line); border-radius: 21px; padding: 14px; }
+.review-candidate-heading { display: flex; align-items: center; gap: 3px; }
+.review-candidate-heading strong { min-width: 0; flex: 1; font-weight: 500; overflow-wrap: anywhere; }
+.review-pills { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0; }
+.review-pills span { border-radius: 20px; padding: 4px 10px; background: var(--soft); color: var(--purple); font-size: .85rem; }
+.review-edit-fields { padding-top: 12px; }
+.review-condition { font-size: .9rem; color: var(--ink); margin: 5px 0; }
+.review-original { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 10px; }
+.review-original summary { cursor: pointer; min-height: 44px; padding: 10px 0; }
+.review-original p { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 200px; overflow: auto; font-size: .9rem; }
+.capture-review .dialog-actions { flex-wrap: wrap; }
