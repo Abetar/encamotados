@@ -1,0 +1,25 @@
+.smart-capture-suggestions { padding: 6px 0 8px 28px; }
+.suggestion-chips { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.suggestion-chips .pill-select { width: auto; max-width: 100%; }
+.suggestion-chips .pill-select-trigger { min-height: 44px; padding: 8px 12px; border: 0; background: var(--soft); color: var(--purple); font-size: .875rem; }
+.suggestion-remove { min-width: 32px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 20px; background: transparent; color: var(--muted); }
+.suggestion-pill { display: inline-flex; align-items: center; border-radius: 24px; background: var(--soft); color: var(--purple); font-size: .875rem; }
+.suggestion-pill button { min-height: 44px; padding: 6px 12px; display: inline-flex; gap: 8px; align-items: center; border: 0; color: inherit; background: transparent; border-radius: 24px; }
+.suggestion-pill button + button { padding-left: 7px; padding-right: 10px; }
+.suggestion-date-editor { padding-top: 12px; display: grid; gap: 4px; }
+.suggestion-date-editor label { font-size: .875rem; color: var(--muted); }
+.suggestion-date-editor input { max-width: 220px; display: block; margin-top: 5px; font-size: 1rem; }
+.interpretation-hint { font-size: .875rem; margin: 8px 0 0; max-width: 520px; }
+.task-actions { position: relative; flex-shrink: 0; align-self: center; }
+.task-actions[open] { z-index: 10; }
+.task-actions summary { list-style: none; width: 48px; min-height: 48px; cursor: pointer; display: grid; place-items: center; position: relative; border-radius: 50%; }
+.task-actions summary::-webkit-details-marker { display: none; }
+.task-actions .bubble-category-icon { margin: 0; }
+.action-indicator { position: absolute; bottom: -2px; color: var(--purple); font-size: .8rem; letter-spacing: 1px; }
+.task-actions-popover { position: absolute; right: 0; top: calc(100% + 5px); width: min(270px, calc(100vw - 44px)); padding: 8px; border: 1px solid var(--line); border-radius: 22px; background: var(--bg); box-shadow: var(--shadow); max-height: 55dvh; overflow-y: auto; }
+.task-actions-popover button { display: block; width: 100%; text-align: left; border: 0; padding: 10px 14px; min-height: 44px; border-radius: 22px; background: transparent; color: var(--ink); font-size: .95rem; }
+.task-actions-popover button:hover, .task-actions-popover button:focus-visible { background: var(--soft); }
+.task-actions-popover button.danger { color: #ba493c; }
+.task-actions-popover small { display: block; padding: 9px 12px; font-size: .8rem; }
+.simple-task-dialog details > .muted { font-size: .875rem; }
+@media(max-width: 600px) { .smart-capture-suggestions { padding-left: 0; } }

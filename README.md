@@ -1,6 +1,8 @@
 # Encamotados
 
-Primera iteración de la Fase 1: landing, acceso con Google y pendientes privados en PostgreSQL. No hay cobros, datos precargados ni modo de autenticación simulado.
+Fase 1, iteración 3: landing, Google y pendientes privados en PostgreSQL; captura con interpretación determinística corregible y acciones rápidas. Git/GitHub, Vercel y OAuth productivo confirmados por el usuario. Esta iteración no hace push ni despliega. No hay cobros, datos precargados ni autenticación simulada.
+
+La prioridad es una web completa optimizada para móvil; Android se evaluará después mediante empaquetado que reutilice web/datos/autenticación. No se implementan Android empaquetado ni iOS nativo ahora. Capturar primero, organizar después: solo título obligatorio.
 
 ## Configuración local
 
@@ -18,7 +20,7 @@ El primer acceso de Google registra la cuenta. Recuperación mediante Google; no
 
 ## Verificación
 
-`npm run typecheck`, `npm test`, `npm run build`. Las pruebas de autorización usan dobles de sesión y base para verificar filtros y rechazos; no sustituyen pruebas contra PostgreSQL y OAuth reales.
+`npm run typecheck`, `npm test`, `npm run build`. Las pruebas de autorización usan dobles de sesión y base; no sustituyen OAuth real. `npm run test:postgres` es una prueba explícita de PostgreSQL que carga .env, crea propietarios/tareas aislados dentro de una única transacción y fuerza rollback tras comprobar persistencia, aislamiento, reprogramación, duplicación y cascada. No corre como parte de npm test, no aplica migraciones y no conserva datos de prueba. No implica un test HTTP end-to-end.
 
 Prueba manual requerida tras conectar servicios: entrar con dos cuentas; crear/editar/completar/reabrir/eliminar; probar IDs cruzados (404); cambiar zona; exportar; eliminar una cuenta de prueba y comprobar cascadas. Revisar móvil, teclado y modo oscuro en sesión autenticada.
 
@@ -31,6 +33,8 @@ Webpack se usa en dev/build porque Turbopack no pudo crear una junction de Prism
 ## Alcance y seguridad
 
 Las tareas son privadas. Solo ACTION está habilitado; tipos posteriores están reservados en el esquema. Las fechas límite y planeadas son fechas civiles independientes. No hay recordatorios, colaboración, PWA ni almacenamiento offline todavía.
+
+La captura reconoce hoy/mañana/pasado mañana, en N días, días de semana, ISO, DD/MM/YYYY y D de mes [año] en la zona de cuenta. «Viernes» es la próxima ocurrencia futura; «este viernes» puede ser hoy. Mes sin día, varias fechas o referencias vagas no inventan precisión. Una fecha sugerida puede editarse, cambiar entre planeada/límite o descartarse; decisiones manuales y null prevalecen. POST completa campos omitidos; PATCH no interpreta ni altera registros históricos. El menú de mover/quitar fecha cambia solo plannedOn y conserva dueOn. La duplicación envía campos explícitos y abre una copia OPEN. Horas y recurrencias se detectan pero no programan avisos ni repetición; la UI lo aclara. Reglas y límites en PROJECT_CONTEXT.md.
 
 La cuota de escritura se persiste en PostgreSQL por usuario y minuto. La autenticación delega identidad y recuperación en Google; falta integrar protección contra abuso perimetral del proveedor de hosting antes del lanzamiento. No activar cache público para /app o /api. Sesiones de base de datos y protección CSRF de Auth.js; mutaciones propias requieren Origin exacto. Respuestas de error no incluyen detalles de infraestructura.
 

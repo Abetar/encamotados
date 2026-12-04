@@ -4,7 +4,7 @@ import { taskInput, taskPatch } from '../src/lib/tasks';
 
 describe('categorías precargadas y recomendación determinística', () => {
   it.each([
-    ['pagar renta', 'Casa'], ['PAGAR LA RÉNTA', 'Casa'], ['comprar despensa', 'Casa'],
+    ['pagar renta', 'Casa'], ['PAGAR LA RÉNTA', 'Casa'], ['comprar despensa', 'Compras'],
     ['pagar tarjeta de crédito', 'Finanzas'], ['preparar cotización para el cliente', 'Chamba'],
     ['ir al dentista', 'Salud'], ['vacuna del perro', 'Mascotas'], ['comprar café', 'Compras'],
     ['hablar con mamá', 'Familia'], ['renovar pasaporte', 'Personal'], ['pensar en una idea', 'Otros'],

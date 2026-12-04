@@ -1,186 +1,221 @@
 # ENCAMOTADOS.COM — Contexto del proyecto
 
-## Información general y estado real
+## Información general y estado actual
 
-Actualización: 2026-12-04 (America/Mexico_City). Fase 1, iteración 1; corrección de configuración de base. Objetivo: organizar y cerrar pendientes personales y laborales; «Porque la vida no se organiza en sprints». Público inicial mexicano: profesionistas, freelancers, emprendedores, parejas, familias, estudiantes y pequeños equipos. Menos cosas en la cabeza, más cosas resueltas, sin metodología obligatoria ni productividad competitiva.
+Actualizado: 2026-12-04, America/Mexico_City. Fase 1, iteración 5: microinteracciones y personalidad. Directorio: `C:\Users\alexi\Desktop\Projects\Web_pages\encamotados`.
 
-Visión diferenciadora: tipos de pendientes con comportamientos propios, organización por personas, compromisos persistentes, invitados sin registro, planificación según disponibilidad, recordatorios configurables y plantillas cotidianas mexicanas. Esos diferenciadores están en roadmap, no implementados en esta iteración.
+Objetivo: reducir la carga mental y cerrar asuntos personales/laborales. «Porque la vida no se organiza en sprints». Público inicial mexicano: profesionistas, freelancers, emprendedores, familias, parejas, estudiantes y pequeños equipos. Identidad cálida y ligera; no gestor Agile ni competencia de productividad.
 
-Alcance implementado en código: landing comercial con ejemplos explícitamente ilustrativos, acceso/registro Google, logout, sesiones de base, dashboard privado, CRUD de tareas, captura rápida, estados/prioridades/categorías, búsqueda y filtros locales, fechas civiles independientes, zona horaria, exportación y eliminación. Diseño responsive claro/oscuro, navegación por teclado, estados vacíos, loading/error.
+Regla fundamental: el usuario escribe lo que tiene pendiente; la aplicación ayuda con el resto. Capturar primero, organizar después; título como único requisito, detalles opcionales y progresivos. Las sugerencias son corregibles, no preguntas obligatorias ni condiciones para guardar. Nunca inventar datos ni sustituir una elección manual.
 
-Validado: cliente Prisma generado, SQL inicial generado, esquema validado con URLs ficticias, TypeScript sin errores, build de producción con Webpack exitoso, 15 pruebas de dominio/autorización. Navegador: landing renderizada y observada en claro/oscuro; servidor respondió 200 a / y /acceso. Neon ya está configurado: migración inicial aplicada el 2026-12-04 y seis modelos consultados mediante Prisma sin errores. DATABASE_URL con pooler y DIRECT_URL directa apuntan al mismo host/base (verificado sin mostrar secretos). El usuario alcanzó el callback de Google; el acceso completo, persistencia CRUD y cascadas reales todavía NO están verificados. No afirmar Fase 1 terminada. No existen usuarios o tareas de demostración en base.
+Estrategia vigente: web completa optimizada para móvil; Android será el único destino móvil futuro, reutilizando web, autenticación, datos y negocio mediante empaquetado por evaluar. No desarrollar iOS nativo. No implementar TWA/Bubblewrap/PWABuilder, cobros o integraciones comerciales todavía.
 
-Limitaciones: sin paginación (se cargan todos los pendientes del usuario); dashboard autenticado y móvil pendientes de revisión visual con datos reales; centralización de textos parcial; sin auditoría de actividades, espacios, contactos ni notificaciones; aviso legal provisional. Errores conocidos de producto: ninguno confirmado con servicios reales, que aún deben conectarse. Turbopack falló al crear junction de Prisma en Windows: scripts usan Webpack. No Git inicializado, no commits/push/despliegue.
+Avances confirmados por el usuario al iniciar esta iteración: repositorio Git y GitHub, despliegue funcional Vercel, Google OAuth funcional en producción y Neon. Localmente existe un primer commit `c8434a7`; el estado se revisa con `git --work-tree=<directorio> status --short` porque Git sin work-tree explícito dio error en este entorno. No se cambió configuración Git. No se consultaron tokens, remotos con credenciales ni producción para reconfirmar el reporte del usuario. Esta iteración NO se publicó ni hizo commit/push.
 
-## Stack y decisiones
+## Funcionalidades y límites
 
-Versiones instaladas: Next.js 16.5.0, React/React DOM 19.3.1, TypeScript 5.9.3, Tailwind/PostCSS 4.3.5, Prisma/client 6.19.3, next-auth 4.24.15, adaptador @next-auth/prisma-adapter 1.0.7, Zod 4.6.7, Lucide React 0.468.0, Vitest 3.2.7; Node local 22.16.0. package-lock.json fija el árbol reproducible.
+Implementado: landing, Google OAuth/sesiones, perfil/zona, CRUD privado, captura de un campo, búsqueda/filtros locales, estados y prioridades, dos clases de fecha, exportación y eliminación de cuenta. Dashboard sin sidebar, filas redondeadas, botón circular para completar, categorías visibles e iconos a la derecha, modo claro/oscuro y selectores pill.
 
-Se elige la rama estable de Auth.js/next-auth 4 con proveedor Google, sin contraseñas propias ni versión beta. Prisma 6 evita una migración inicial innecesaria al driver/config de Prisma 7. PostgreSQL preparado para Neon: URL agrupada para aplicación y directa para migraciones. Neon conectado por el usuario y validado el 2026-12-04; sin despliegue ni contratación de Vercel. Webpack funciona en este entorno Windows; no cambiar stack por el fallo de Turbopack.
+Iteración 3: motor modular determinístico de interpretación, sugerencias de categoría/fecha/prioridad editables y descartables, captura con Enter, menú contextual integrado en el icono de categoría, mover a hoy/mañana, cambiar/quitar fecha planeada, duplicar, editar y eliminación con confirmación. Fechas y notas del editor se revelan progresivamente. El título conserva sus palabras, fechas, nombres y significado; la validación previa solo recorta espacios exteriores.
 
-## Arquitectura y flujo
+Pospuesto explícitamente: checklists (requieren persistencia/modelo y pruebas específicas), deshacer rápido (se requiere control de concurrencia para no sobrescribir cambios posteriores), ejecución de recurrencias y nuevos comportamientos de tipos. Completar/reabrir sigue disponible. No hay estados ficticios ni contactos creados por detectar nombres.
 
-- App Router: páginas públicas estáticas; /acceso y /app dinámicas. Componentes servidor autentican y consultan datos; componentes cliente manejan formularios y filtros.
-- src/lib/tasks.ts: validación Zod, fecha local por zona y selección/orden de tareas. Sin acceso a red o UI.
-- src/lib/db.ts: singleton Prisma solo servidor, sin logs de consultas ni secretos.
-- src/lib/auth.ts: adaptador Prisma y sesiones de base. Primer Google login crea usuario, recuperación delegada al proveedor. Sin variables requeridas no se ofrece acceso falso.
-- src/lib/http.ts: origen exacto, sesión, límite atómico por usuario/minuto en PostgreSQL y lectura JSON hasta 20 KB, independiente de Content-Length.
-- Mutaciones: formulario → fetch same-origin → sesión/origen/cuota → Zod estricto → Prisma con ownerId de sesión → refresh de página servidor. updateMany/deleteMany combinan ID y propietario; 404 no distingue recurso ajeno de inexistente.
-- Lectura de dashboard/exportación: filtro ownerId en servidor, ninguna consulta arbitraria por usuario desde el cuerpo. No hay GET público de tareas.
-- Privacidad: tareas privadas, cookies de sesión gestionadas por Auth.js, sin caché offline, exportación no incluye Account/Session/tokens. Borrado User con cascada elimina datos asociados; RateLimit del usuario se borra en transacción.
-- Motores recordatorios/recurrencias/planificación: todavía inexistentes. No cron, IA, push, cola ni microservicios. No enviar comunicaciones a contactos.
-- Integraciones actuales: Google OAuth y PostgreSQL mediante configuración externa. Despliegue previsto Next.js en Vercel con migraciones controladas fuera del build.
+Limitaciones conocidas: sin paginación (todos los pendientes propios se leen para filtrar cliente); centralización de textos parcial; destello de tema al montar; inicialización de tema en acceso directo a páginas sin switch incompleta. No se verificó esta iteración en un dispositivo Android físico ni se repitió OAuth de producción. Pruebas responsive son en viewport de navegador de 390px. No hay PWA/manifest/service worker/push/offline todavía. Aviso legal provisional.
 
-## Árbol de archivos propios
+## Stack y decisiones técnicas
 
-```text
-encamotados/
-  .env.example                 # Solo valores ficticios
-  .gitignore
-  AGENTS.md
-  PROJECT_CONTEXT.md
-  CHANGELOG.md
-  ROADMAP.md
-  README.md
-  package.json
-  package-lock.json
-  tsconfig.json
-  next.config.ts               # Cabeceras y raíz de trazas
-  postcss.config.mjs
-  vitest.config.ts
-  prisma/
-    schema.prisma
-    migrations/
-      migration_lock.toml
-      202612030001_foundations/migration.sql
-  src/
-    types/next-auth.d.ts       # ID del usuario en sesión
-    lib/
-      auth.ts
-      db.ts
-      http.ts
-      tasks.ts
-      copy.ts                 # Textos y prioridades compartidos
-      categories.ts           # Catálogo y recomendación local
-    components/
-      brand.tsx
-      theme.tsx
-      pill-select.tsx          # Selector pill con teclado y opciones propias
-      category-icon.tsx        # Icono según categoría
-      task-dialog.tsx          # Edición modal
-      auth-buttons.tsx
-      dashboard.tsx
-      preferences.tsx
-    app/
-      layout.tsx
-      globals.css
-      everyday.css            # UI móvil y diálogo centrado
-      pill-select.css         # Selectores e iconos
-      page.tsx                # Landing
-      not-found.tsx
-      acceso/page.tsx
-      privacidad/page.tsx
-      app/
-        page.tsx              # Lectura privada servidor
-        loading.tsx
-        error.tsx
-        preferencias/page.tsx
-      api/
-        auth/[...nextauth]/route.ts
-        tasks/route.ts
-        tasks/[id]/route.ts
-        account/route.ts
-  tests/
-    tasks.test.ts
-    authorization.test.ts
-    categories.test.ts
-    server-only.ts            # Resolución de módulo solo servidor para Node/Vitest
-```
+Next.js 16.5.0 App Router; React/React DOM 19.3.1; TypeScript 5.9.3 estricto; Tailwind/PostCSS 4.3.5; Prisma/client 6.19.3; next-auth 4.24.15 estable y adaptador Prisma 1.0.7; Zod 4.6.7; Lucide React 0.468.0; Vitest 3.2.7; Node observado 22.16.0. Dependencias fijadas por package-lock.json. Sin nuevas dependencias en esta iteración.
 
-Excluidos node_modules, .next, caches/tsbuildinfo, next-env.d.ts generado, archivos temporales y cualquier archivo con secretos. Next CLI añadió bloques administrados a AGENTS.md; las reglas propias permanecen arriba.
+Google OAuth evita contraseñas propias; recuperación de acceso delegada al proveedor. Prisma 6 y Auth.js estable se conservan, sin migración a beta. Dev/build usan Webpack: Turbopack falló en Windows al crear junction de Prisma. La generación Prisma puede fallar EPERM si un servidor mantiene la DLL abierta. Sin cambios de esquema, se compila con el cliente existente mediante `node node_modules/next/dist/bin/next build --webpack`. No esconder fallos de validación ni apagar procesos del usuario para sortearlos.
 
-## Modelo de datos
+## Arquitectura y flujo de datos
 
-- User: cuid, email único nullable, nombre/foto/email verificado, locale es-MX, timezone America/Mexico_City configurable. Esta zona es valor inicial explícito; puede cambiarse en preferencias.
-- Account: campos estándar del adaptador Auth.js; proveedor+providerAccountId únicos; FK User indexada y cascade.
-- Session: token único, caducidad, FK User indexada/cascade. Sesiones de 30 días, revocadas al borrar cuenta.
-- VerificationToken: token único e identifier+token compuesto, requerido por contrato del adaptador; no hay email magic links activados.
-- Task: cuid, ownerId FK cascade, título varchar(200), descripción varchar(5000), category varchar(60), kind, status, priority, dueOn/plannedOn/followUpOn varchar(10) nullable, duración nullable, completedAt y timestamps. Índice ownerId/status/dueOn. Due/planned son fechas civiles ISO YYYY-MM-DD, no instantes UTC. API valida fecha real. Estimaciones 1–1440 min; título obligatorio.
-- Enums TaskStatus OPEN/DONE; Priority LOW/NORMAL/HIGH. TaskKind ACTION/WAITING/PROMISE/RECURRING/TOGETHER/IDEA reservado: API actual no acepta cambiar kind, siempre ACTION. followUpOn reservado sin lógica ni controles de UI.
-- RateLimit: clave por usuario, ventana minuto e hits. Upsert SQL atómico evita divergencia entre instancias serverless. Una fila por usuario, sin acumulación por minuto.
-- Migración inicial generada desde vacío; crea esquema public, tablas, enums, índices y FKs. Aplicada en Neon el 2026-12-04; las seis tablas fueron consultadas mediante Prisma. No seed. Sin restricciones comerciales activas ni cobros.
+- Páginas servidor verifican sesión y consultan exclusivamente datos propios; componentes cliente manejan captura, filtros, pills, editor y acciones.
+- `tasks.ts`: Zod estricto, modelo DTO, hoy por zona y selección/orden de tareas. `categories.ts`: catálogo y diccionario ponderado.
+- `interpretation/dates.ts`: cálculo y reconocimiento de días civiles. `interpretation/index.ts`: combina fechas/categoría/prioridad y señales léxicas, sin servicios externos.
+- `capture.ts`: resuelve elecciones de usuario para el envío. Una corrección o eliminación de fecha suprime nuevas fechas automáticas durante esa captura.
+- `task-creation.ts`: composición del lado servidor. POST vuelve a interpretar usando timezone obtenido de la cuenta, y solo completa claves omitidas del cuerpo. Claves explícitas, incluso null o prioridad NORMAL, siempre ganan.
+- POST: origen/sesión/cuota → JSON limitado → Zod → timezone de usuario autenticado → resolución → Prisma create con ownerId de sesión. Cliente no puede elegir propietario, tipo o zona en el cuerpo.
+- PATCH nunca interpreta texto ni reclasifica registros históricos. id+ownerId forman parte del filtro atómico de updateMany/deleteMany.
+- Acciones de hoy/mañana actualizan únicamente plannedOn, usando fecha civil actual en zona del usuario. El vencimiento dueOn no cambia. Quitar fecha en menú está nombrado explícitamente «Quitar fecha planeada»; vencimiento se puede quitar en editor.
+- Duplicación crea otro OPEN con los campos editables explícitos, sin copiar id/cierre ni reinterpretar el título histórico.
+- Motores de recordatorios, recurrencias, planificación e integraciones adicionales: inexistentes. No cron, colas, IA, comunicaciones automáticas ni notificaciones activas.
 
-## Rutas y operaciones
+## Reglas de interpretación
 
-| Ruta | Operación / permiso |
-| --- | --- |
-| / | Landing pública, SEO/Open Graph básico sin testimonios inventados |
-| /acceso | Acceso Google o aviso de configuración; autenticado redirige a /app |
-| /privacidad | Información provisional pública y requisitos legales pendientes |
-| /app | Sesión obligatoria; lista exclusivamente Task.ownerId de sesión |
-| /app/preferencias | Sesión obligatoria, perfil y zona propios |
-| /api/auth/[...nextauth] | GET/POST estándar Auth.js OAuth, sesión y logout |
-| /api/tasks POST | JSON título requerido, campos opcionales validados; propietario del servidor |
-| /api/tasks/[id] PATCH | Campos de edición y/o status; fecha completedAt se gestiona servidor |
-| /api/tasks/[id] DELETE | Elimina solo coincidencia id+propietario |
-| /api/account GET | Exporta perfil/pendientes de sesión; no-store y descarga JSON |
-| /api/account PATCH | Cambia timezone con identificador IANA validado mediante Intl |
-| /api/account DELETE | Requiere JSON confirmation=ELIMINAR, borra datos propios en transacción |
+Se normalizan acentos y mayúsculas solo para buscar patrones; se conserva el título. Clasificación por palabras completas y pesos; catálogo Casa, Finanzas, Chamba, Salud, Compras, Familia, Mascotas, Personal, Otros. Comprar despensa ahora recomienda Compras; croquetas/Mascotas e internet/Casa tienen evidencia más específica. Sin coincidencia: Otros. Categorías antiguas siguen válidas, sin migración histórica.
 
-Mutaciones propias: sesión y Origin exacto contra NEXTAUTH_URL, máximo 60 operaciones/minuto por usuario, JSON validado; errores 400/401/403/404/429/503 según ruta. No Server Actions propias. No links de invitación, APIs compartidas ni asignaciones.
+Fechas soportadas: hoy, mañana, pasado mañana, en N días, días de semana en español, YYYY-MM-DD, DD/MM/YYYY y «D de mes [de YYYY]». Se usa hoy en zona IANA del usuario; suma de fechas civiles mediante UTC al mediodía evita que DST o zona del servidor desplacen el día.
 
-## Módulos y reglas de negocio
+Convención explícita: «viernes» significa la siguiente ocurrencia estrictamente futura; si hoy es viernes, será dentro de siete días. «Este viernes» permite hoy. Día/mes escrito sin año toma la próxima ocurrencia válida del año actual o siguiente; una fecha imposible no se corrige ni se inventa. DD/MM/YYYY usa orden mexicano. DD/MM sin año, mes sin día, referencias vagas, múltiples días distintos, folios/códigos o referencias históricas/negadas se dejan sin fecha y se aclara la ambigüedad.
 
-- Acceso/perfil: implementado, pendiente validación OAuth real; lib/auth, api/auth, acceso, preferencias. Recuperación Google. Locale fijo inicial, zona editable; notificaciones/silencio pendientes.
-- Pendientes/dashboard: implementado, pendiente prueba persistente; lib/tasks, api/tasks, components/dashboard, app/app. Crear con solo título; categoría libre. Fechas planeada/límite no se sustituyen. Completing/reopening conserva el resto; resueltos fuera de vistas abiertas. Búsqueda autorizada por conjunto leído del servidor, luego filtrado cliente. Sin NLP: texto capturado literalmente, no interpreta «viernes».
-- Cuenta/privacidad: exportación/borrado implementados pero sin prueba PostgreSQL real; api/account y preferences. Falta prueba de cascadas e integridad con dos cuentas y revisión legal/retención.
-- Landing/diseño: implementado y observado desktop; módulos posteriores descritos como futuros en FAQ. Sin precio activo ni estadísticas comerciales.
-- Organización/círculos/personas/historial: pendientes Fase 2. Los resueltos no constituyen historial completo de actividad.
-- Seguimiento/recordatorios/enlaces/planificación: pendientes Fase 3. No estimar carga ni sugerir fechas sin motor implementado.
-- Calendario/plantillas/PWA/push: pendientes Fase 4. Sin service worker ni manifest: no afirmar que es instalable u offline todavía. Revisar soporte/plataformas/scheduler y costos vigentes en esa fase.
-- Monetización/integraciones extra: Fase 5. Hipótesis $0/$49/$129 MXN hasta seis personas no habilitadas ni validadas. Crear entitlements centralizados al incorporar su primer uso real.
+Verbos pagar/renovar y referencias de vencimiento/límite sugieren dueOn; las demás fechas precisas sugieren plannedOn. Esto es una convención corregible, no certeza sobre la intención. La pill muestra etiqueta temporal y distingue Límite/Planeado; puede corregirse con date input, cambiarse de tipo o descartarse. «Urgente» o «prioridad alta» sugiere HIGH, sin fecha inventada; negación de urgencia evita HIGH. Se puede descartar y guardar NORMAL.
 
-## Sistema de diseño
+Las recurrencias (diaria/semanal/mensual/cada día 15) se detectan pero no se programan. Se suprime inferencia de fecha ante periodicidad y se explica que se guardará un pendiente único. Horas HH:mm y am/pm válidas se detectan; quedan en el título, sin persistir un horario estructurado ni disparar avisos. Una nota lo aclara. Señales de espera, promesa, seguimiento y contextos Casa/Oficina/Calle/Computadora se devuelven como metadatos internos del motor: no cambian kind, no crean personas y no habilitan un comportamiento inexistente. Límites: no es NLP general; rangos, lenguaje indirecto y referencias no soportadas pueden quedar sin interpretación.
 
-Paleta clara: blanco, superficie #f8f8fa, tinta #252134, secundario #716d7d, morado #6b42b5, lila #f0eafa, durazno #faeee6 y verde #357363. Tokens CSS en globals.css con equivalente oscuro; switch persiste solo preferencia de tema en localStorage. Tipografía de sistema Arial/Helvetica para evitar descargas. Lucide para iconos, marca de brote abstracta; no mascota todavía.
+## Modelo de datos y migraciones
 
-Landing editorial en dos columnas, ejemplos declarados; dashboard de listas con sidebar y navegación horizontal móvil. Controles con foco visible, skip link, diálogo nativo modal para edición, cancelación Escape, confirmación de borrar, estados de carga/error y reduced-motion. Limitación: textos secundarios de preview pueden estar por debajo de 14px y requieren revisión de accesibilidad. Theme se aplica al montar: posible destello inicial claro; accesos sin Theme no inicializan preferencia tras carga directa. La centralización de textos en copy.ts es parcial.
+Sin cambios de esquema ni migraciones nuevas en iteración 3. Migración `202612030001_foundations` aplicada en Neon el 2026-12-04; arregló P2021/Account inexistente. Se verificaron seis modelos mediante Prisma.
+
+- User: cuid, nombre/email/foto, emailVerified, locale es-MX y timezone configurable (valor inicial America/Mexico_City). Email único nullable.
+- Account: estándar adaptador OAuth; provider+providerAccountId únicos y FK User indexada/cascade.
+- Session: token único, caducidad y FK User indexada/cascade; sesiones de 30 días. VerificationToken: token único y compuesto identifier/token, sin magic links habilitados.
+- Task: cuid y ownerId/cascade, título varchar200, notas varchar5000, categoría varchar60, kind, status, priority, dueOn/plannedOn/followUpOn nullable varchar10, estimateMinutes nullable, completedAt, createdAt y updatedAt. Índice ownerId/status/dueOn. Fechas son civiles ISO, no instantes de recordatorio. Duración validada 1–1440 min.
+- Enums: status OPEN/DONE; prioridad LOW/NORMAL/HIGH. kind ACTION/WAITING/PROMISE/RECURRING/TOGETHER/IDEA reservado; solo ACTION activo. followUpOn reservado sin motor.
+- RateLimit: clave por usuario, ventana y contador. Upsert SQL atómico para cuota de escritura entre instancias; una fila por usuario, sin acumular una fila por minuto.
+
+## Rutas, API y permisos
+
+Públicas: / (landing SEO/OG básico), /acceso (Google; autenticado va a /app), /privacidad (provisional). Privadas: /app y /app/preferencias requieren sesión. Auth.js GET/POST en /api/auth/[...nextauth]. No Server Actions propias.
+
+- POST /api/tasks: único requisito title; category, description, priority, dueOn, plannedOn, estimateMinutes opcionales. Inferencia solo en creación y solo en campos omitidos; se obtiene zona de la cuenta. Validación y propietario servidor.
+- PATCH /api/tasks/[id]: campos editables y/o status; completedAt gestionado servidor. No inferencia. DELETE misma ruta elimina solo propio.
+- GET /api/account: exporta perfil/pendientes propios, no-store; nunca Account/Session/tokens. PATCH cambia timezone IANA validada. DELETE exige confirmation=ELIMINAR y borra datos propios en transacción.
+
+Mutaciones propias: Origin exacto contra NEXTAUTH_URL, sesión, 60 operaciones/minuto/usuario persistidas atómicamente, JSON máximo20KB y límites de campos. Respuestas genéricas 400/401/403/404/429/503 según ruta; no log de secretos. Lecturas privadas filtradas en servidor; no endpoints de tareas ajenas, espacios ni enlaces compartidos.
+
+## Módulos y sistema de diseño
+
+Dashboard conserva captura principal de un campo, chips de vista y filas redondeadas. TaskActions usa disclosure accesible en el icono de categoría, sin gestos exclusivos; teclado, clic y toque. Editor conserva datos al plegar campos: inputs siguen montados y FormData incluye sus valores. Eliminación requiere confirmación; no se implementó undo transitorio por falta de concurrencia/versionado. Reabrir está disponible en Resueltos.
+
+PillSelect: combobox/listbox propio, flechas/Home/End/Enter/Espacio/búsqueda por teclado/Escape/clic exterior y input oculto para FormData. Controles importantes de44–48px, foco visible y reduced-motion. Diálogo nativo modal centrado con márgenes auto, límites de viewport y scroll; foco directo en fecha planeada al elegir Cambiar fecha. Se conserva claro/oscuro.
+
+Paleta: blanco, #f8f8fa superficie, #252134 tinta, #716d7d secundario, #6b42b5 morado, #f0eafa lila, #faeee6 durazno, #357363 verde, equivalentes oscuros en CSS. Tipografía Arial/Helvetica/sistema; iconos Lucide, sin mascota activa.
+
+Acceso/perfil, CRUD y preferencias implementados. Exportación/borrado necesitan todavía prueba de flujo HTTP/sesión real con dos cuentas, aunque la persistencia y cascadas del modelo ya se comprobaron en una transacción revertida. Historial de resueltos no es historial de actividad. Espacios/personas/asignaciones, seguimientos, recurrencias, recordatorios, calendario, plantillas y planificación siguen pendientes.
 
 ## Configuración, infraestructura y costos
 
-Variables (solo nombres): DATABASE_URL, DIRECT_URL, NEXTAUTH_URL, NEXTAUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET. Procedimiento y OAuth callback en README.md. npm ci → db:generate → db:deploy → dev; build/start para producción. db:migrate para crear migraciones durante desarrollo; no ejecutar en producción. Sin seed, cron, servicios de email o secretos incluidos.
+Variables requeridas (solo nombres): DATABASE_URL, DIRECT_URL, NEXTAUTH_URL, NEXTAUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET. .env contiene secretos locales, no se comparte. .env.example solo nombres/valores ficticios. Neon usa pooler en DATABASE_URL y directa en DIRECT_URL para migrar; se verificó mismo host/base sin mostrar valores. OAuth callback local: http://localhost:3000/api/auth/callback/google. Configuración y callbacks por entorno en README.
 
-Neon mantendrá PostgreSQL; Google autenticará; Vercel ejecutará Next.js. No se contrataron ni verificaron precios de planes: objetivo de bajo costo, cuotas/costos por confirmar al configurar. Riesgos: pooling y conexiones, volumen de datos sin paginación, límites de funciones, retención de respaldos, exposición por OAuth mal configurado, rate limiting perimetral pendiente. Alternativas descartadas para esta iteración: infraestructura distribuida, IA para captura, autenticación beta, bases simuladas y publicación en otro stack/hosting.
+Comandos: npm ci; npm run db:generate; npm run db:deploy (aplica versionadas); npm run db:migrate (desarrollo); npm run dev; npm run typecheck; npm test; npm run test:postgres; npm run build; npm start. Sin seed. Migraciones no se aplican en build. Evitar resets, cambios destructivos o publicar automáticamente.
 
-## Calidad y seguridad
+Neon: PostgreSQL; Google: identidad; Vercel: despliegue confirmado por usuario. GitHub: repositorio confirmado por usuario. No se contrató nada en esta iteración ni se verificaron tarifas/planes. Costo añadido de IA: ninguno. Riesgos/límites a revisar: conexiones/pooling, cuotas serverless, backups/retención, protección perimetral OAuth, falta de paginación y monitoreo seguro. Cobros/Stripe y precios hipotéticos iniciales no están activos.
 
-15 pruebas Vitest: título/defaults, campos prohibidos, fechas reales, duración, parche vacío y no destructivo, zonas, filtros, sesión obligatoria, origen, cuota, filtro propietario en update/delete, owner del servidor, límite de cuerpo y errores sin secretos. Los tests de rutas usan dobles de Prisma/sesión; no prueban transacciones de PostgreSQL ni Google. TypeScript y producción compilan. Prisma validate pasó con URLs ficticias, sin conexión ni migración remota. Landing desktop clara/oscura y viewport móvil de 390px revisados en navegador local; /acceso mostró correctamente la ausencia de servicios. Dashboard autenticado y su responsive aún pendientes. Corregido aviso de Next sobre scroll-behavior mediante atributo documentado en layout.
+## Calidad, validación y seguridad
 
-Controles presentes: Prisma parametriza consultas; Zod estricto evita asignación masiva; ID+owner impide mutar recursos ajenos; sesiones persistentes, origen/CSRF, cuota atómica, límites de payload y campos, cabeceras de seguridad y errores genéricos. Pendientes antes de público: pruebas reales dos usuarios, limitación de abuso de OAuth a nivel plataforma, CSP revisada con Next/Auth, revisión legal mexicana y aviso final, monitoreo seguro, estrategia de backups/retención, carga/paginación, revisión dependencias y accesibilidad. No garantía de auditoría de seguridad completa.
+73 pruebas Vitest aprobadas: dominio/validación, autorización/ID ajeno, cuotas/origen/payload, categorías, fechas mexicanas y relativas, mayúsculas/acentos, límites de mes/año y DST, ambigüedades, recurrencias sin falsa ejecución, horas/contextos, conflictos y respeto a null/elección manual, duplicación explícita y reprogramación sin alterar vencimiento. Las pruebas HTTP usan dobles de DB/sesión y no sustituyen pruebas OAuth.
 
-## Roadmap y deuda
+`npm run test:postgres` pasó contra Neon: crea dos propietarios y tareas aislados dentro de UNA transacción, comprueba persistencia por lectura, rechazo por otro owner, reprogramación, duplicación y cascada; luego fuerza rollback. No consulta cuentas existentes ni conserva datos de prueba. No prueba permisos HTTP/OAuth completos. No hubo migraciones ni cambios a datos históricos.
 
-ROADMAP.md contiene estados y aceptación. Prioridad inmediata cerrar Fase 1 con PostgreSQL y OAuth reales, pruebas de persistencia/exportación/borrado, paginación y accesibilidad móvil. Después tipos/círculos/permisos y personas. Construir historial antes de seguimientos; recurrencias/idempotencia antes de push; planificación determinística después de duraciones/dependencias. Ningún cron o notificación implementado. No desplegar por defecto.
+TypeScript sin errores; compilación final de producción con Webpack completada correctamente tras todos los cambios. El sandbox bloqueó mkdir en .next; compilación fuera del sandbox resolvió ese límite. Se retiró una referencia .next/dev/types de una antigua página de QA ya eliminada; no era error de código del producto.
 
-## Ubicación del proyecto
+Revisión en navegador integrado mediante fixture aislada temporal: aparecen categoría/fecha/prioridad, descartar fecha+prioridad produce null/NORMAL al enviar con Enter; menú visible, Cambiar fecha abre modal con vencimiento conservado, foco en planeada; editor centrado desktop y390px, selector pill dentro de modal y Escape correcto. La fixture no llamó APIs ni guardó datos y se retiró antes del build final; no aparece en sus rutas. No afirmar prueba en Android físico ni de extremo a extremo con Google.
 
-Directorio de trabajo acordado: C:\Users\alexi\Desktop\Projects\Web_pages\encamotados. Trasladado desde el directorio de entregas de Codex por instrucción del usuario. Usar esta ubicación para las siguientes iteraciones.
+Controles existentes preservados: validación estricta, SQL parametrizado, ownerId de sesión, filtros id+ownerId, CSRF/origen, cuota atómica, límites y errores sin detalles sensibles. Pendiente: aceptación HTTP con dos cuentas reales, revisión integral de accesibilidad/dispositivos, CSP, rate limiting perimetral, retención/backups y aviso legal mexicano final (responsable, contacto ARCO, transferencias y conservación).
 
-## Iteración 2 — Interfaz cotidiana (2026-12-04)
+## Roadmap y prioridades
 
-Dashboard sin sidebar, columna única, filtros en chips, captura con categoría sugerida y pendientes redondeados. Catálogo precargado y recomendación determinística compartida entre captura y servidor; sin coincidencia usa Otros. Selección manual y categorías anteriores se conservan; no se reclasifican registros existentes. Notas y detalles secundarios plegables. Archivos nuevos: src/lib/categories.ts, src/components/task-dialog.tsx, src/app/everyday.css y tests/categories.test.ts (agregarlos al árbol anterior). Modificados dashboard.tsx, tasks.ts, layout.tsx y tests/tasks.test.ts. 33 pruebas y TypeScript pasaron. Regeneración de Prisma bloqueada por DLL usada por servidor Windows; no cambió esquema. Compilación final y revisión visual autenticada siguen pendientes de confirmación. Computer Use no pudo identificar con certeza la URL de Chrome.
+Siguiente: aceptar captura y menú con cuentas de prueba en un entorno autorizado, incluyendo Android Chrome real; mantener política de ambigüedad corregible. Luego checklists simples con persistencia y permisos, concurrencia para undo, paginación y temas/i18n. Nuevos tipos solo cuando tengan comportamientos completos. Recurrencias requieren modelo, ejecución/idempotencia y pruebas antes de habilitarse; detectar texto no equivale a ejecutarlas. Seguir ROADMAP.md.
 
-Corrección posterior: popup centrado explícitamente con position:fixed, inset:0 y margin:auto en escritorio y móvil. Se eliminó variante móvil anclada abajo; límites de viewport y scroll interno evitan recortes. Sin cambios de datos, API o permisos.
+Integraciones comerciales, IA/voz, empaquetado Android, widgets y calendarios externos pospuestos. iOS nativo fuera del objetivo móvil. No rehacer stack ni UI sin motivo. Ningún push/despliegue en esta iteración.
+
+## Iteración 4 — Lenguaje cotidiano y horarios
+
+El usuario reportó fallos en localhost. Antes de modificar el parser, las frases exactas «Pagar Netflix mañana» y «el siguiente viernes» pasaron las pruebas del motor: no se atribuye su fallo a necesidad de IA. Se encontró una inconsistencia verificable: el editor de creación solo recomendaba categoría y enviaba fechas null explícitas, suprimiendo inferencia del servidor. Se unificó creación rápida y detallada con interpretTask/capturePayload/CaptureSuggestions y timezone de la cuenta; edición de pendientes existentes NO interpreta ni reclasifica. En navegador, el editor nuevo mostró Finanzas+mañana y envió dueOn correcto con Enter. La causa exacta del caso del usuario en el campo principal no quedó reproducida; si persiste, comprobar versión del proceso local y estado de sugerencias descartadas.
+
+Se amplían prefijos/sufijos de días (siguiente, próximo, que viene), días de semana de la siguiente semana de calendario, espacios Unicode y relativos numéricos/escritos como dentro de dos días/en una semana. Se conserva ambigüedad sin día concreto. Netflix/Spotify/suscripciones recomiendan Finanzas; fechas no dependen de reconocer una marca.
+
+Nuevo módulo interpretation/times.ts: HH:mm, am/pm, horas en palabras, y media/cuarto, periodos mañana/tarde/noche y relación at/before («antes de»). «A las ocho» o «antes de las seis» son ambiguos entre am/pm, no se elige silenciosamente; «a las ocho de la noche» es20:00. HH:mm con dos dígitos de hora se trata como formato24h; «8:00» sin periodo es ambiguo. Las horas no inventan un día: «antes de las seis de la tarde» no asigna hoy. Varias horas quedan ambiguas. Se muestran notas discretas en ambas capturas. Horas/relación son metadatos de interpretación y texto del título, NO campos persistidos, recordatorios ni notificaciones. No cambió esquema ni se aplicaron migraciones.
+
+112 pruebas aprobadas (incluyen frases reportadas, horarios, ambigüedad, precedencia manual y regresiones anteriores). TypeScript aprobado. QA de navegador aislada sin APIs: Netflix mañana se interpreta/envía desde modal; antes de las seis de la tarde muestra18:00 sin asignar fecha. Fixture retirada; compilación final de producción Webpack completada correctamente, sin rutas de QA. No se repitió prueba de PostgreSQL porque no cambiaron esquema ni rutas de persistencia/autorización.
+
+Evaluación de notificaciones (NO implementadas): sí aportan utilidad, pero requieren permiso opt-in por gesto explícito y HTTPS; Android debe usar notificación persistente de service worker. Una alerta de página/setTimeout no es un scheduler fiable con app cerrada. Antes de Web Push, persistir fecha/hora/zona e intención at/before, resolver am/pm/DST sin adivinar, permitir horario preferido para pendientes de solo fecha, y construir ejecución servidor idempotente, suscripciones por usuario, revocación, reintentos, silencio y contenido privado mínimo. No se seleccionó ni contrató scheduler/proveedor y no se promete entrega exacta con restricciones del SO. Fuentes consultadas: https://developer.mozilla.org/en-US/docs/Web/API/Notifications_API y https://developer.mozilla.org/en-US/docs/Web/API/Push_API . No se añadieron APIs de IA ni costos externos.
+
+## Iteración 5 — Movimiento y personalidad
+
+Sin dependencias ni cambios de datos/API: entradas breves de pendientes y avisos, apertura del modal con escala/desplazamiento leve y backdrop, menús con entrada suave, pill activa que se desplaza entre filtros midiendo tamaño real con ResizeObserver. Animaciones de una sola ejecución (160–650ms en interacciones principales), sin confeti ni movimiento perpetuo. Se respeta prefers-reduced-motion:reduce, sin retrasar acciones ni foco. No se usó animación de salida que requiera retener modales o retrasar guardados.
+
+Nuevos componentes: ViewTabs (vista controlada y pill deslizable) y EmptyState (contenido según vista/filtros, icono y formas simples). Vacíos: «Hoy la chamba te dio chance», «Nada pisándote los talones», «Ya te desencamotaste» y «Tu cabeza no es una bodega». Iconos Lucide existentes; sin activos generados ni nueva mascota.
+
+POST exitoso y reapertura añaden su id al orden de presentación de la sesión: las burbujas recién agregadas/reabiertas quedan al final del conjunto visible y se resaltan al aparecer. No se cambian prioridad, fechas, orden persistente ni filtros; una tarea que no cumpla el filtro actual sigue fuera de la vista. Al recargar vuelve el orden normal derivado de tareas. No se simula éxito ni se inserta un pendiente antes de guardarse en servidor. Cambio de vista anima contenido sin mover filtros/búsqueda ni perder sus estados.
+
+Archivos nuevos: src/components/view-tabs.tsx, empty-state.tsx y src/app/motion.css; cambios dirigidos en dashboard.tsx y layout.tsx. Sin migraciones/permisos nuevos. TypeScript aprobado. Revisión local aislada: pill activa, cambio a Atrasados, nuevo estado vacío, entrada de burbuja de prueba y apertura del modal centrado; fixture retirada. No se hicieron escrituras reales para probar movimiento. Compilación final en curso al registrar esta entrada. No se repitieron pruebas de dominio porque no cambió interpretación/servidor.
 
 ## HANDOFF — CONTINUACIÓN DEL PROYECTO
 
-Última intervención: selectores PillSelect reutilizables en captura, filtros, edición (categoría/prioridad) y zona horaria; menú propio con opciones redondeadas, teclado, Escape, clic exterior y valor mediante input oculto de formulario. CategoryIcon muestra iconos Lucide al extremo derecho de pendientes; categorías desconocidas usan LayoutGrid. Archivos propios añadidos al árbol. Sin cambios de datos ni permisos. TypeScript y compilación de producción aprobados. Menú e iconos observados en página temporal aislada (retirada), escritorio y 390px; selección con flecha/Enter, envío FormData y Escape correctos. No se alteraron datos reales. Revisión del selector dentro del modal con sesión real pendiente. Revisar modal y viewport móvil con sesión real.
+Última intervención: iteración5 de movimiento y estados vacíos; validar percepción de animación en Android y opción reducir movimiento. No alterar lógica de pendientes por motivos visuales.
 
-El desarrollo quedó en Fase 1/iteración 1: código base compilable y pruebas locales pasando. El 2026-12-04 se corrigió P2021 (public.Account inexistente) aplicando 202612030001_foundations en Neon; consultas Prisma a Account, User, Session, Task, RateLimit y VerificationToken exitosas. Falta reintentar OAuth y aceptación end-to-end. El aviso de hidratación aportado contiene atributos de extensiones (data-gr-ext-installed/data-new-gr-c-s-check-loaded/cz-shortcut-listen); no se cambió código ni se suprimieron avisos. Últimos cambios: esquema PATCH separado tras detectar defaults destructivos, pruebas de autorización, Webpack por fallo Windows, documentación persistente y revisión de landing. Consultar CHANGELOG.md para la validación real.
+Último cambio: iteración4, editor nuevo comparte interpretación con captura rápida, variantes coloquiales y módulo de horas. Mantener edición histórica explícita. Siguiente paso: validar ambas entradas reales; después diseñar persistencia de horarios/recordatorios antes de activar Web Push.
 
-Archivos para continuar: README.md, .env.example, prisma/schema.prisma y migración; src/lib/auth.ts/http.ts/tasks.ts; src/app/api/tasks y api/account; dashboard/preferences y pruebas. Decisiones tomadas: estable next-auth 4/Prisma 6, Google OAuth, fechas civiles, tareas privadas, cero datos simulados, sin deploy ni cobros. No reemplazar stack ni reescribir landing/CRUD por preferencia de estilo; ampliar con cambios dirigidos.
+Última intervención: iteración3 de captura inteligente y acciones, sin migraciones ni nuevos tipos activos. Ver reglas anteriores, `interpretation/`, `capture.ts`, `task-creation.ts`, `capture-suggestions.tsx`, `task-actions.tsx`, cambios dirigidos en dashboard/editor/POST y nuevas pruebas. Documentación actualizada y Git revisado sin sobrescribir trabajo ajeno.
 
-Siguiente paso: reintentar acceso desde /acceso con Google y ejecutar matriz de aceptación de README. La migración ya está aplicada; no resetear la base. Los secretos permanecen en .env; no copiarlos a chats ni documentación. Probar exportación/borrado con datos descartables, rechazo de IDs cruzados y persistencia tras recarga. Faltan pruebas de account/preferences y revisión dashboard móvil autenticado. Si otro asistente continúa acceso, solicitar auth.ts, schema/migration y configuración SOLO nombres; para CRUD, tasks/http/rutas/dashboard/tests; para nuevas fases, solicitar este contexto y roadmap antes del subconjunto relevante. Nunca solicitar valores de secretos.
+Decisiones firmes: web primero; Android futuro compartiendo web; solo título obligatorio; determinismo sin IA; fecha límite separada de planeada; elección manual siempre gana; PATCH/históricos nunca se reinterpretan. No simular horarios, notificaciones o recurrencias. Checklists y undo se separan por persistencia/concurrencia, no por falta de UI.
+
+Próximo paso lógico: validar flujos completos con sesión de prueba y Android real; no resetear base ni publicar por defecto. Para continuar interpretación solicitar `tasks.ts`, `categories.ts`, `interpretation/*`, `capture.ts`, `task-creation.ts`, POST y pruebas. Para acciones/editor solicitar dashboard/task-actions/task-dialog, PATCH y CSS; para nuevos modelos solicitar schema/migrations y matriz de permisos antes de implementar. Nunca solicitar secretos ni pegarlos en contexto.
+
+## Árbol de archivos propios
+
+Listado completo relativo a encamotados/. Excluye dependencias, .git, .next, archivos generados/temporales y secretos.
+
+```text
+encamotados/
+  .env.example
+  .gitignore
+  AGENTS.md
+  CHANGELOG.md
+  next.config.ts
+  package-lock.json
+  package.json
+  postcss.config.mjs
+  prisma/migrations/202612030001_foundations/migration.sql
+  prisma/migrations/migration_lock.toml
+  prisma/schema.prisma
+  PROJECT_CONTEXT.md
+  README.md
+  ROADMAP.md
+  src/app/acceso/page.tsx
+  src/app/api/account/route.ts
+  src/app/api/auth/[...nextauth]/route.ts
+  src/app/api/tasks/[id]/route.ts
+  src/app/api/tasks/route.ts
+  src/app/app/error.tsx
+  src/app/app/loading.tsx
+  src/app/app/page.tsx
+  src/app/app/preferencias/page.tsx
+  src/app/everyday.css
+  src/app/globals.css
+  src/app/layout.tsx
+  src/app/not-found.tsx
+  src/app/page.tsx
+  src/app/pill-select.css
+  src/app/privacidad/page.tsx
+  src/app/smart-capture.css
+  src/app/motion.css
+  src/components/auth-buttons.tsx
+  src/components/brand.tsx
+  src/components/capture-suggestions.tsx
+  src/components/category-icon.tsx
+  src/components/dashboard.tsx
+  src/components/pill-select.tsx
+  src/components/preferences.tsx
+  src/components/task-actions.tsx
+  src/components/task-dialog.tsx
+  src/components/theme.tsx
+  src/components/view-tabs.tsx
+  src/components/empty-state.tsx
+  src/lib/auth.ts
+  src/lib/capture.ts
+  src/lib/categories.ts
+  src/lib/copy.ts
+  src/lib/db.ts
+  src/lib/http.ts
+  src/lib/interpretation/dates.ts
+  src/lib/interpretation/index.ts
+  src/lib/interpretation/times.ts
+  src/lib/task-creation.ts
+  src/lib/tasks.ts
+  src/types/next-auth.d.ts
+  tests/authorization.test.ts
+  tests/categories.test.ts
+  tests/interpretation.test.ts
+  tests/postgres-smoke.mjs
+  tests/server-only.ts
+  tests/tasks.test.ts
+  tests/times.test.ts
+  tsconfig.json
+  vitest.config.ts
+```
 
 
 

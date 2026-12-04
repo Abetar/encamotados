@@ -53,3 +53,43 @@
 
 - Cierre de validación: TypeScript y next build --webpack completados correctamente. Navegador en página aislada temporal: menú pill e iconos observados en escritorio y móvil 390px; flecha+Enter cambió Casa a Finanzas, FormData entregó Finanzas y Escape cerró menú. Sin acceso a datos reales. Ruta temporal de QA retirada al terminar. No se repiten pruebas de dominio porque no cambió esa lógica. Revisión dentro del modal con sesión real sigue pendiente.
 
+
+## 2026-12-04 — Iteración 3 — Simplicidad inteligente
+
+- Actualizado estado confirmado por usuario: Git/GitHub, despliegue Vercel y Google OAuth funcional en producción. No se hizo push, commit ni despliegue en esta iteración.
+- Filosofía permanente en AGENTS: un campo/título, sugerencias corregibles, detalles opcionales; web primero y Android futuro compartiendo implementación, sin iOS nativo ni empaquetado ahora.
+- Motor determinístico modular: fechas civiles es-MX/relativas, prioridad y categorización. Espera/compromiso/seguimiento/contextos/horas/recurrencias solo señales; no tipos o ejecución ficticia. Despensa recomienda Compras para nuevas capturas; datos históricos intactos.
+- Captura con pills de categoría/fecha/prioridad, corrección y descarte; claves explícitas/null ganan en cliente y servidor. Una fecha corregida no reaparece por cambiar el verbo. Texto del título conservado y PATCH sin interpretación.
+- Menú desde icono de categoría: editar, mover hoy/mañana, cambiar/quitar planeada, duplicar y eliminar con confirmación. Reprogramar preserva vencimiento; copiar no reinterpreta título ni copia cierre.
+- Fechas del editor progresivas, foco en planeada para acción correspondiente. Se mantuvieron pills, iconos, filas, modos y modal centrado.
+- Nuevos: src/lib/interpretation/{dates,index}.ts, task-creation.ts, capture.ts, capture-suggestions.tsx, task-actions.tsx, smart-capture.css, tests/interpretation.test.ts y postgres-smoke.mjs. Modificados POST, dashboard/editor, categorías, layout, pruebas, scripts y documentación. Sin dependencias ni cambios de esquema/migraciones.
+- 73 pruebas Vitest aprobadas. TypeScript aprobado. PostgreSQL real: persistencia, aislamiento, reprogramación, duplicación y cascada correctas dentro de transacción revertida; no se conservaron datos sintéticos ni se modificaron pendientes existentes.
+- Revisión navegador en fixture aislada sin APIs: sugerencias y descartes respetados al enviar con Enter, menú legible, editor centrado desktop/390px, selector dentro del modal y Escape correctos. Fixture eliminada. No se probó Android físico ni flujo productivo OAuth en esta iteración.
+- Sandbox bloqueó mkdir de .next; compilación Webpack fuera del sandbox pasó. Se repite compilación final tras ajustes de presentación. Se retiró referencia generada obsoleta de QA anterior.
+- Pospuesto: checklists hasta persistencia y permisos probados; undo hasta control de concurrencia; motores de recurrencia/seguimiento y tipos hasta comportamiento completo. Ver ROADMAP y HANDOFF.
+
+- Cierre: build final Webpack y TypeScript completados correctamente, sin rutas de QA. git diff --check sin errores (solo avisos LF/CRLF del entorno); árbol actualizado y estado Git revisado. No commits/push/despliegue ni migraciones.
+
+
+## 2026-12-04 — Iteración 4 — Captura consistente, variantes y horarios
+
+- Reproducción inicial: las frases exactas del usuario pasaban el motor; se encontró la omisión de interpretación en el editor de creación. Se comparte ahora parser/payload/pills/timezone con captura rápida, manteniendo edición histórica sin inferencia.
+- Variantes siguiente/próximo/que viene, siguiente semana con día explícito, espacios Unicode y números escritos en relativos. Netflix/Spotify/suscripciones clasificados en Finanzas.
+- times.ts detecta horas en palabras, formatos horarios y antes de; no inventa am/pm ni día. Información no persistida ni usada para alertas: permanece en título y notas de interpretación.
+- Archivos: interpretation/{dates,index,times}.ts, categories.ts, task-dialog.tsx, dashboard.tsx, tests/interpretation.test.ts y times.test.ts. Sin dependencias/migraciones ni cambios a datos históricos.
+- 112 pruebas y TypeScript aprobados. Verificado con fixture de navegador aislada que el modal nuevo envía dueOn para Netflix mañana y detecta18:00 sin día para antes de las seis de la tarde; fixture retirada.
+- Notificaciones evaluadas, no implementadas: opt-in, HTTPS, service worker/Web Push y motor persistente/idempotente de servidor; sin garantías de puntualidad. IA externa no necesaria para estos casos.
+- Pendiente: persistir horarios/semántica before, resolver ambigüedades y construir recordatorios antes de push. Causa específica del reporte en campo rápido no reproducida; considerar versión del proceso si persiste. No push/despliegue.
+
+- Cierre: compilación final Webpack/TypeScript correcta, fixture retirada y diff --check sin errores. 112 pruebas aprobadas. Sin nuevas migraciones ni despliegue.
+
+
+## 2026-12-04 — Iteración 5 — Microinteracciones y personalidad
+
+- Entrada de burbujas/avisos, modal pop-up suave, menús y transición de contenido; pill activa deslizable y vacíos por contexto con identidad mexicana.
+- Nuevos/reabiertos al final de vista durante sesión, sin alterar orden persistente ni filtros. Animación solo tras guardado real.
+- Respeto de reduced-motion, sin dependencias ni efectos perpetuos; animaciones no retrasan acciones. Fill-mode evita dejar contextos transformados que tapen menús.
+- Archivos: view-tabs.tsx, empty-state.tsx, motion.css, dashboard.tsx, layout.tsx y documentación. Sin esquema/API/permisos nuevos.
+- TypeScript aprobado y UI revisada con fixture aislada retirada. Compilación final en curso. Pruebas previas de dominio:112; no se repiten al no cambiar lógica de negocio.
+- Pendiente: revisión en Android físico y preferencia reducir movimiento en sistema real. Sin push/despliegue.
+

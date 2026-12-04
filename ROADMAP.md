@@ -10,7 +10,8 @@ Estados: [x] implementado y validado localmente; [ ] pendiente; EN PROGRESO, BLO
 - [x] Código CRUD privado, captura rápida, estados, categorías, prioridades, fechas separadas y búsqueda local.
 - [x] Preferencias de zona, exportación y eliminación en cascada implementadas.
 - [x] Migración inicial aplicada en Neon (2026-12-04); consultas Prisma de los seis modelos exitosas.
-- [ ] EN PROGRESO: reintentar y probar OAuth real tras corregir tabla Account faltante. Aceptación: acceso/registro/cierre de sesión con dos cuentas, ninguna puede leer o mutar datos de otra.
+- [x] Git/GitHub, Vercel y Google OAuth en producción confirmados por el usuario el 2026-12-04.
+- [ ] Completar matriz HTTP con dos cuentas: registro/acceso/logout e imposibilidad de leer o modificar datos ajenos. OAuth productivo confirmado no sustituye esta matriz.
 - [ ] Verificar CRUD persistente, exportación y eliminación contra PostgreSQL. Aceptación: datos sobreviven recarga/reinicio, exportación no incluye tokens y eliminación invalida sesiones.
 - [ ] Revisión de accesibilidad y responsive en dashboard autenticado con datos reales, paginación y cobertura de preferencias/cuenta.
 - [ ] Completar centralización de todos los textos, revisar errores y SEO social con imagen propia.
@@ -32,15 +33,15 @@ Estados: [x] implementado y validado localmente; [ ] pendiente; EN PROGRESO, BLO
 
 - [ ] Calendario y plantillas configurables por jurisdicción, sin fechas legales universales.
 - [ ] PWA, manifest, iconos, caché de recursos públicos y pantalla sin conexión; nunca afirmar sincronización inexistente.
-- [ ] Web Push y centro de notificaciones. Aceptación: revisar documentación oficial vigente de iOS/Android/Vercel, límites del scheduler y presupuesto; probar entregas duplicadas/expiradas y no garantizar puntualidad.
+- [ ] Web Push y centro de notificaciones. Aceptación: revisar documentación vigente de navegadores y Android/Vercel, límites del scheduler y presupuesto; probar entregas duplicadas/expiradas y no garantizar puntualidad.
 - [ ] Seguridad operativa, privacidad final, monitoreo sin datos sensibles y pruebas de integración de producción.
 
 ## Fase 5 — POSPUESTO
 
-- [ ] WhatsApp/Telegram, voz, IA, correo, calendarios externos, apps nativas, widgets, geolocalización y Stripe.
+- [ ] WhatsApp/Telegram, voz, IA, correo, calendarios externos, empaquetado Android reutilizando web, widgets, geolocalización y Stripe. iOS nativo fuera del objetivo móvil.
 - [ ] Entitlements centralizados cuando exista primer consumidor real; precios son hipótesis, no planes activos.
 
-No hay funciones descartadas. Siguiente iteración: conectar entorno de desarrollo PostgreSQL/Google, ejecutar aceptación de Fase 1 y cerrar sus limitaciones antes de colaboración.
+Siguiente iteración: aceptación de captura y acciones con sesión y Android real; cerrar límites de Fase 1 antes de colaboración. Web primero; Android empaquetado después, sin segunda implementación de negocio. iOS nativo fuera del objetivo actual.
 
 
 ## Iteración 2 — Experiencia móvil
@@ -54,4 +55,35 @@ No hay funciones descartadas. Siguiente iteración: conectar entorno de desarrol
 - [x] Menú e iconos verificados aisladamente en navegador desktop/móvil; teclado, Escape y FormData correctos.
 - [ ] Verificar selectores dentro del modal con sesión real.
 
+## Iteración 3 — Simplicidad inteligente
+
+- [x] Captura de un campo con título como único requisito, Enter/agregar y texto conservado.
+- [x] Motor modular de fechas relativas/explícitas es-MX y categoría/prioridad; zona de cuenta validada en servidor.
+- [x] Pills editables/descartables, precedencia de null/decisiones manuales y cero reinterpretación histórica.
+- [x] Señales internas de recurrencia, horario, espera, compromiso, seguimiento y contexto; no activan tipos ni motores inexistentes.
+- [x] Menú contextual desde icono: editar, mover hoy/mañana, cambiar/quitar fecha planeada, duplicar y eliminar con confirmación. Vencimiento se conserva al reprogramar.
+- [x] Fechas y notas del editor mediante divulgación progresiva.
+- [x] 73 pruebas aprobadas y prueba PostgreSQL en transacción revertida: persistencia, owner ajeno, movimiento, copia y cascada.
+- [x] Revisión local aislada de captura/descartes/Enter, menú y modal/selector centrados en escritorio y390px.
+- [ ] Aceptación completa con dos cuentas y Android Chrome físico; no confundir viewport con dispositivo.
+- [ ] POSPUESTO: checklists simples con persistencia y autorización del padre. Criterio: agregar/completar/reabrir, progreso discreto y aislamiento, sin jerarquías.
+- [ ] POSPUESTO: undo rápido con control de versión/concurrencia antes de habilitarlo.
+- [ ] POSPUESTO: recurrencias, seguimientos y nuevos tipos hasta disponer de comportamiento completo y validado.
+
+
+
+## Iteración 4 — Lenguaje cotidiano y horarios
+
+- [x] Creación rápida y detallada comparten interpretación; edición histórica preservada.
+- [x] Variantes coloquiales de días y relativos, suscripciones y horas en palabras/formato24h con ambigüedad explícita.
+- [x] 112 pruebas, TypeScript y QA aislada de editor con Netflix mañana y antes de las seis de la tarde.
+- [ ] Persistencia de horarios, intención antes de/a las y resolución opcional am/pm/DST.
+- [ ] Motor de recordatorios y Web Push opt-in con scheduler servidor; no simular con temporizadores de página.
+
+
+## Iteración 5 — Personalidad y movimiento
+
+- [x] Entradas de burbujas, modal y menús; pill activa deslizante y vacíos por contexto, sin dependencias.
+- [x] Reduced-motion definido; escritura real necesaria antes de mostrar un pendiente nuevo.
+- [ ] Validar percepción en Android físico, reducir movimiento y captura con filtros activos.
 

@@ -1,0 +1,39 @@
+/* Short, one-shot movement. No dependency, perpetual bouncing or delayed actions. */
+.view-chip-track { position: relative; display: flex; gap: 7px; width: max-content; isolation: isolate; }
+.sliding-view-pill { position: absolute; top: 0; left: 0; z-index: -1; border-radius: 999px; background: var(--ink); pointer-events: none; transition: transform 300ms cubic-bezier(.2,.85,.25,1), width 300ms cubic-bezier(.2,.85,.25,1), height 200ms; }
+.animated-tabs .view-chip { position: relative; transition: color 180ms; }
+.animated-tabs .view-chip.selected, .animated-tabs .view-chip:hover { background: transparent; }
+.animated-tabs .view-chip:not(.selected):hover { color: var(--ink); }
+.task-view-content { animation: view-arrive 220ms ease-out; }
+.pending-bubble { animation: bubble-arrive 360ms cubic-bezier(.2,.9,.3,1.12) backwards; transform-origin: center bottom; }
+.pending-bubble.bubble-fresh { animation: bubble-arrive 460ms cubic-bezier(.2,.9,.3,1.12) backwards, bubble-glow 950ms ease-out; }
+.bubble-check { transition: transform 160ms; }
+.bubble-check:active, .capture-submit:active { transform: scale(.9); }
+.bubble-check > span { transition: background 180ms, border-color 180ms; }
+.capture-submit { transition: transform 180ms, opacity 180ms; }
+.everyday-feedback > span { padding: 6px 13px; border-radius: 999px; background: color-mix(in srgb, var(--green) 10%, var(--bg)); animation: notice-arrive 260ms ease-out; }
+.simple-task-dialog[open] { animation: dialog-bloom 260ms cubic-bezier(.2,.9,.25,1.08); transform-origin: center; }
+.simple-task-dialog::backdrop { animation: backdrop-arrive 180ms ease-out; }
+.pill-select-menu, .task-actions-popover { transform-origin: top center; animation: menu-arrive 160ms ease-out; }
+.friendly-empty { padding-top: 38px; }
+.empty-character { display: grid; place-items: center; position: relative; width: 128px; height: 112px; margin: 0 auto 22px; }
+.empty-icon-bubble { display: grid; place-items: center; width: 82px; height: 82px; border-radius: 30px 34px 29px 35px; background: var(--soft); color: var(--purple); transform: rotate(-7deg); animation: empty-wave 650ms cubic-bezier(.2,.85,.25,1); }
+.empty-icon-bubble svg { transform: rotate(7deg); }
+.empty-orbit { position: absolute; border-radius: 50%; background: var(--soft); }
+.orbit-one { width: 15px; height: 15px; top: 3px; left: 14px; }
+.orbit-two { width: 9px; height: 9px; bottom: 9px; right: 10px; }
+.empty-spark { position: absolute; right: 3px; top: 5px; font-size: 25px; color: var(--purple); animation: spark-arrive 440ms ease-out; }
+.friendly-empty h3 { max-width: 340px; margin-left: auto; margin-right: auto; font-size: 1.35rem; line-height: 1.25; }
+.friendly-empty p { max-width: 345px; }
+@keyframes bubble-arrive { from { opacity: 0; transform: translateY(15px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes bubble-glow { from { border-color: var(--purple); } to { border-color: var(--line); } }
+@keyframes view-arrive { from { opacity: .25; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes notice-arrive { from { opacity: 0; transform: translateY(6px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes dialog-bloom { from { opacity: 0; transform: translateY(12px) scale(.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes backdrop-arrive { from { opacity: 0; } to { opacity: 1; } }
+@keyframes menu-arrive { from { opacity: 0; transform: translateY(-3px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes empty-wave { 0% { opacity: 0; transform: rotate(-15deg) scale(.85); } 65% { transform: rotate(4deg) scale(1.03); } 100% { opacity: 1; transform: rotate(-7deg) scale(1); } }
+@keyframes spark-arrive { from { opacity: 0; transform: scale(.5) rotate(-35deg); } to { opacity: 1; transform: scale(1) rotate(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .everyday-app *, .everyday-app *::before, .everyday-app *::after, .simple-task-dialog, .simple-task-dialog::backdrop { animation: none !important; transition: none !important; }
+}
