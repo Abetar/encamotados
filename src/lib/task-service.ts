@@ -13,30 +13,17 @@ import {
   nextOccurrence,
   shiftDay,
 } from "./schedule-time";
-
 type Tx = Prisma.TransactionClient;
-
-type Account = {
-  timezone: string;
-  reminderPreferences: unknown;
-};
-
+type Account = { timezone: string; reminderPreferences: unknown };
 type Input = ReturnType<typeof taskInput.parse>;
-
 export class ScheduleError extends Error {}
-
 export const accountForSchedule = (tx: Tx, ownerId: string) =>
   tx.user.findUniqueOrThrow({
     where: { id: ownerId },
-    select: {
-      timezone: true,
-      reminderPreferences: true,
-    },
+    select: { timezone: true, reminderPreferences: true },
   });
-
 const json = (value: unknown) =>
   JSON.parse(JSON.stringify(value)) as Prisma.InputJsonValue;
-
 export const reminderScheduleKey = (
   plan: unknown,
   mode: string,
@@ -55,29 +42,44 @@ export async function syncTaskReminders(
 ) {
   const prefs = preferencesOf(account.reminderPreferences);
   const timing = taskTimingSchema.safeParse(task.timing).data;
-
   if (
     fresh &&
     !prefs.automatic &&
     !timing?.reminderRequested &&
     task.reminderMode !== "MANUAL" &&
     !task.followUpOn
-  ) {
+  )
     return;
-  }
-
   const existing = await tx.reminder.findMany({
-    where: {
-      taskId: task.id,
-      ownerId: task.ownerId,
-    },
+    where: { taskId: task.id, ownerId: task.ownerId },
   });
-
   for (const kind of ["TASK", "FOLLOW_UP"]) {
     const old = existing.find((row) => row.kind === kind);
-
-    const plan = reminderPlan(task, prefs, account.timezone, kind, now);
-
+    let plan = reminderPlan(task, prefs, account.timezone, kind, now);
+    // Keep an existing, unchanged schedule eligible for catch-up. Never create
+    // a new overdue reminder or resurrect a cancelled/failed schedule.
+    if (
+      plan.reason === "PASSED" &&
+      old &&
+      ["PENDING", "PROCESSING", "SENT"].includes(old.state)
+    ) {
+      const recovery = reminderPlan(
+        task,
+        prefs,
+        account.timezone,
+        kind,
+        now,
+        true,
+      );
+      if (
+        recovery.at &&
+        old.dueAt?.getTime() === recovery.at.getTime() &&
+        old.scheduleKey ===
+          reminderScheduleKey(recovery, task.reminderMode, account.timezone)
+      ) {
+        plan = recovery;
+      }
+    }
     const wants =
       kind === "FOLLOW_UP"
         ? Boolean(task.followUpOn)
@@ -86,22 +88,17 @@ export async function syncTaskReminders(
             timing?.reminderRequested ||
             (prefs.automatic && (task.dueOn || task.plannedOn)),
           );
-
     if (!old && !wants) continue;
-
     const scheduleKey = reminderScheduleKey(
       plan,
       task.reminderMode,
       account.timezone,
     );
-
     if (
       old?.scheduleKey === scheduleKey &&
       !(old.state === "BLOCKED" && old.reason === "NO_DEVICE" && plan.at)
-    ) {
+    )
       continue;
-    }
-
     const data = {
       state: plan.at
         ? "PENDING"
@@ -116,24 +113,10 @@ export async function syncTaskReminders(
       lockedUntil: null,
       leaseToken: null,
     };
-
     await tx.reminder.upsert({
-      where: {
-        taskId_kind: {
-          taskId: task.id,
-          kind,
-        },
-      },
-      create: {
-        taskId: task.id,
-        ownerId: task.ownerId,
-        kind,
-        ...data,
-      },
-      update: {
-        ...data,
-        version: { increment: 1 },
-      },
+      where: { taskId_kind: { taskId: task.id, kind } },
+      create: { taskId: task.id, ownerId: task.ownerId, kind, ...data },
+      update: { ...data, version: { increment: 1 } },
     });
   }
 }
@@ -144,47 +127,28 @@ function reminderFields(
   zone = "America/Mexico_City",
 ) {
   if (!choice) return {};
-
   if (choice.mode === "AT" || choice.mode === "LOCAL") {
     const at =
       choice.mode === "AT"
         ? new Date(choice.at)
         : localInstant(choice.day, choice.time, zone);
-
-    if (!at) {
+    if (!at)
       throw new ScheduleError(
         "Esa hora no existe o es ambigua en tu zona. Elige otra.",
       );
-    }
-
-    if (at <= now || at.getTime() > now.getTime() + 5 * 366 * 86400_000) {
+    if (at <= now || at.getTime() > now.getTime() + 5 * 366 * 86400_000)
       throw new ScheduleError(
         "Elige un recordatorio futuro dentro de cinco años.",
       );
-    }
-
-    return {
-      reminderMode: "MANUAL",
-      manualReminderAt: at,
-    };
+    return { reminderMode: "MANUAL", manualReminderAt: at };
   }
-
   return {
     reminderMode: choice.mode === "OFF" ? "OFF" : "INHERIT",
     manualReminderAt: null,
   };
 }
 
-/**
- * Preserves the reminder configuration when generating
- * the next occurrence of a recurring task.
- *
- * Manual reminders retain their local clock time and
- * calendar-day offset relative to the occurrence.
- *
- * Ambiguous or nonexistent local times are not silently
- * replaced with an invented time.
- */
+/** Preserve the explicit reminder choice and local calendar offset. */
 function nextOccurrenceReminder(
   task: Pick<Task, "reminderMode" | "manualReminderAt">,
   currentOccurrence: string,
@@ -192,38 +156,22 @@ function nextOccurrenceReminder(
   timezone: string,
 ) {
   if (task.reminderMode !== "MANUAL") {
-    return {
-      reminderMode: task.reminderMode,
-      manualReminderAt: null,
-    };
+    return { reminderMode: task.reminderMode, manualReminderAt: null };
   }
-
   if (!task.manualReminderAt) {
-    return {
-      reminderMode: "MANUAL",
-      manualReminderAt: null,
-    };
+    return { reminderMode: "MANUAL", manualReminderAt: null };
   }
-
   const current = Temporal.PlainDate.from(currentOccurrence);
-
   const next = Temporal.PlainDate.from(nextOccurrenceOn);
-
   const offsetDays = current.until(next).days;
-
   const original = Temporal.Instant.from(
     task.manualReminderAt.toISOString(),
   ).toZonedDateTimeISO(timezone);
-
   const targetDay = original.toPlainDate().add({ days: offsetDays }).toString();
-
   const targetTime = original.toPlainTime().toString().slice(0, 5);
-
-  const nextReminder = localInstant(targetDay, targetTime, timezone);
-
   return {
     reminderMode: "MANUAL",
-    manualReminderAt: nextReminder,
+    manualReminderAt: localInstant(targetDay, targetTime, timezone),
   };
 }
 
@@ -235,81 +183,48 @@ export async function createManagedTask(
   now = new Date(),
 ) {
   const user = account ?? (await accountForSchedule(tx, ownerId));
-
   const { repeat, reminder, ...fields } = input;
-
   let series: { id: string } | null = null;
-
-  let dates = {
-    dueOn: fields.dueOn,
-    plannedOn: fields.plannedOn,
-  };
-
+  let dates = { dueOn: fields.dueOn, plannedOn: fields.plannedOn };
   let occurrenceOn: string | null = null;
-
   if (repeat) {
     const today = localToday(user.timezone, now);
-
     occurrenceOn =
       repeat.startOn >= today
         ? repeat.startOn
         : nextOccurrence(repeat, shiftDay(today, "2000-01-02", "2000-01-01")!);
-
     const template = {
       ...fields,
       plannedOn: fields.plannedOn ?? (fields.dueOn ? null : repeat.startOn),
     };
-
     series = await tx.recurrence.create({
-      data: {
-        ownerId,
-        rule: json(repeat),
-        template: json(template),
-      },
+      data: { ownerId, rule: json(repeat), template: json(template) },
       select: { id: true },
     });
-
     dates = {
       dueOn: shiftDay(template.dueOn, repeat.startOn, occurrenceOn),
       plannedOn: shiftDay(template.plannedOn, repeat.startOn, occurrenceOn),
     };
   }
-
   const task = await tx.task.create({
     data: {
       ...fields,
       ...dates,
       ownerId,
       ...reminderFields(reminder, now, user.timezone),
-      ...(series
-        ? {
-            recurrenceId: series.id,
-            occurrenceOn,
-          }
-        : {}),
+      ...(series ? { recurrenceId: series.id, occurrenceOn } : {}),
       timing: timingForDatabase(fields.timing),
     },
   });
-
   await syncTaskReminders(tx, task, user, now, true);
-
   return task;
 }
 
 export async function lockOwnedTask(tx: Tx, id: string, ownerId: string) {
-  const rows = await tx.$queryRaw<Array<{ id: string }>>`
-    SELECT "id"
-    FROM "Task"
-    WHERE "id" = ${id}
-      AND "ownerId" = ${ownerId}
-    FOR UPDATE
-  `;
-
-  return rows.length
-    ? tx.task.findFirst({
-        where: { id, ownerId },
-      })
-    : null;
+  const rows = await tx.$queryRaw<
+    Array<{ id: string }>
+  >`SELECT "id" FROM "Task" WHERE "id" = ${id} AND "ownerId" = ${ownerId} FOR UPDATE`;
+  return rows.length ? tx.task.findFirst({ where: { id, ownerId } }) : null;
 }
 
 export async function updateManagedTask(
@@ -320,21 +235,15 @@ export async function updateManagedTask(
   now = new Date(),
 ) {
   const old = await lockOwnedTask(tx, id, ownerId);
-
   if (!old) return null;
-
   const account = await accountForSchedule(tx, ownerId);
-
   const { reminder, repeat, timing, ...fields } = patch;
-
   let task = await tx.task.update({
     where: { id },
     data: {
       ...fields,
       ...(timing !== undefined
-        ? {
-            timing: timingForDatabase(timing as Input["timing"]),
-          }
+        ? { timing: timingForDatabase(timing as Input["timing"]) }
         : {}),
       ...reminderFields(
         reminder as ReminderChoice | undefined,
@@ -342,33 +251,22 @@ export async function updateManagedTask(
         account.timezone,
       ),
       ...(patch.status
-        ? {
-            completedAt: patch.status === "DONE" ? now : null,
-          }
+        ? { completedAt: patch.status === "DONE" ? now : null }
         : {}),
     },
   });
-
   if (Object.hasOwn(patch, "repeat")) {
-    if (repeat === null && task.recurrenceId) {
+    if (repeat === null && task.recurrenceId)
       await tx.recurrence.updateMany({
-        where: {
-          id: task.recurrenceId,
-          ownerId,
-        },
+        where: { id: task.recurrenceId, ownerId },
         data: { active: false },
       });
-    }
-
     if (repeat) {
-      if (old.status === "DONE") {
+      if (old.status === "DONE")
         throw new ScheduleError(
           "Configura la repetición desde una ocurrencia abierta.",
         );
-      }
-
       const rule = repeatSchema.parse(repeat);
-
       const template = taskInput.parse({
         title: task.title,
         description: task.description,
@@ -379,25 +277,15 @@ export async function updateManagedTask(
         timing: taskTimingSchema.safeParse(task.timing).data ?? null,
         estimateMinutes: task.estimateMinutes,
       });
-
-      if (task.recurrenceId) {
+      if (task.recurrenceId)
         await tx.recurrence.update({
           where: { id: task.recurrenceId },
-          data: {
-            rule: json(rule),
-            template: json(template),
-            active: true,
-          },
+          data: { rule: json(rule), template: json(template), active: true },
         });
-      } else {
+      else {
         const series = await tx.recurrence.create({
-          data: {
-            ownerId,
-            rule: json(rule),
-            template: json(template),
-          },
+          data: { ownerId, rule: json(rule), template: json(template) },
         });
-
         task = await tx.task.update({
           where: { id },
           data: {
@@ -411,22 +299,14 @@ export async function updateManagedTask(
       }
     }
   }
-
-  // Historical edits never rewrite the template.
-  // Future occurrences use edits to the currently
-  // open occurrence, with dates relative to its anchor.
+  // Historical edits never rewrite the template. Future occurrences use edits to
+  // the currently open occurrence, with dates expressed relative to its anchor.
   if (task.recurrenceId && old.status === "OPEN") {
     const series = await tx.recurrence.findFirst({
-      where: {
-        id: task.recurrenceId,
-        ownerId,
-        active: true,
-      },
+      where: { id: task.recurrenceId, ownerId, active: true },
     });
-
     if (series) {
       const rule = repeatSchema.parse(series.rule);
-
       const template = taskInput.parse({
         title: task.title,
         description: task.description,
@@ -445,14 +325,10 @@ export async function updateManagedTask(
         timing: taskTimingSchema.safeParse(task.timing).data ?? null,
         estimateMinutes: task.estimateMinutes,
       });
-
       await tx.recurrence.update({
         where: { id: series.id },
-        data: {
-          template: json(template),
-        },
+        data: { template: json(template) },
       });
-
       if (task.status === "DONE") {
         const after = [
           localToday(account.timezone, now),
@@ -460,9 +336,7 @@ export async function updateManagedTask(
         ]
           .sort()
           .at(-1)!;
-
         const next = nextOccurrence(rule, after);
-
         const found = await tx.task.findUnique({
           where: {
             recurrenceId_occurrenceOn: {
@@ -471,18 +345,7 @@ export async function updateManagedTask(
             },
           },
         });
-
         if (!found) {
-          // Preserve the user's explicit reminder choice.
-          // Manual reminders move with the recurrence,
-          // rather than retaining an expired timestamp.
-          const inheritedReminder = nextOccurrenceReminder(
-            task,
-            task.occurrenceOn ?? rule.startOn,
-            next,
-            account.timezone,
-          );
-
           const child = await tx.task.create({
             data: {
               title: template.title,
@@ -490,28 +353,25 @@ export async function updateManagedTask(
               priority: template.priority,
               category: template.category,
               estimateMinutes: template.estimateMinutes,
-
               dueOn: shiftDay(template.dueOn, rule.startOn, next),
-
               plannedOn: shiftDay(template.plannedOn, rule.startOn, next),
-
               timing: timingForDatabase(template.timing),
-
-              ...inheritedReminder,
-
+              ...nextOccurrenceReminder(
+                task,
+                task.occurrenceOn ?? rule.startOn,
+                next,
+                account.timezone,
+              ),
               ownerId,
               recurrenceId: series.id,
               occurrenceOn: next,
             },
           });
-
           await syncTaskReminders(tx, child, account, now, true);
         }
       }
     }
   }
-
   await syncTaskReminders(tx, task, account, now);
-
   return task;
 }

@@ -651,3 +651,182 @@ it.runIf(process.env.RUN_DATABASE_TESTS === "1")(
   },
   100_000,
 );
+
+it.runIf(process.env.RUN_DATABASE_TESTS === "1")(
+  "PostgreSQL: recuperación acotada, refresh y silencio de recordatorios",
+  async () => {
+    const rollback = new Error("ROLLBACK_CATCH_UP");
+    await expect(
+      db.$transaction(
+        async (tx) => {
+          const prefs = {
+            ...preferencesOf(null),
+            automatic: true,
+            quietEnabled: false,
+          };
+          const owner = await tx.user.create({
+            data: {
+              timezone: "America/Mexico_City",
+              reminderPreferences: prefs,
+            },
+          });
+          const account = {
+            timezone: owner.timezone,
+            reminderPreferences: prefs,
+          };
+          const createdAt = new Date("2027-01-08T12:00:00Z");
+          const now = new Date("2027-01-12T18:00:00Z");
+          const manual = (title: string, at: string) =>
+            createManagedTask(
+              tx,
+              owner.id,
+              taskInput.parse({ title, reminder: { mode: "AT", at } }),
+              account,
+              createdAt,
+            );
+          const follow = async (title: string, day: string) => {
+            const task = await createManagedTask(
+              tx,
+              owner.id,
+              taskInput.parse({ title }),
+              account,
+              createdAt,
+            );
+            await updateManagedTask(
+              tx,
+              task.id,
+              owner.id,
+              { followUpOn: day },
+              createdAt,
+            );
+            return task;
+          };
+          const late = await manual(
+            "Aviso recuperable",
+            "2027-01-11T18:30:00Z",
+          );
+          const expired = await manual(
+            "Aviso expirado",
+            "2027-01-11T17:00:00Z",
+          );
+          const followLate = await follow(
+            "Seguimiento recuperable",
+            "2027-01-10",
+          );
+          const followExpired = await follow(
+            "Seguimiento expirado",
+            "2027-01-09",
+          );
+          const completed = await manual(
+            "Aviso completado",
+            "2027-01-12T14:00:00Z",
+          );
+          await updateManagedTask(
+            tx,
+            completed.id,
+            owner.id,
+            { status: "DONE" },
+            now,
+          );
+          await updateManagedTask(
+            tx,
+            late.id,
+            owner.id,
+            { title: "Aviso recuperable editado" },
+            now,
+          );
+          const past = await createManagedTask(
+            tx,
+            owner.id,
+            taskInput.parse({ title: "Fecha antigua", dueOn: "2027-01-12" }),
+            account,
+            now,
+          );
+          await tx.pushSubscription.create({
+            data: {
+              ownerId: owner.id,
+              endpoint: `https://fcm.googleapis.com/fcm/send/${owner.id}`,
+              p256dh: "A".repeat(87),
+              auth: "B".repeat(22),
+            },
+          });
+          await tx.scheduleRefresh.upsert({
+            where: { ownerId: owner.id },
+            create: { ownerId: owner.id },
+            update: { cursor: null },
+          });
+          const store = {
+            scheduleRefresh: tx.scheduleRefresh,
+            reminder: tx.reminder,
+            pushSubscription: tx.pushSubscription,
+            pushDelivery: tx.pushDelivery,
+            schedulerState: tx.schedulerState,
+            captureSubmission: tx.captureSubmission,
+            $queryRaw: tx.$queryRaw.bind(tx),
+            $executeRaw: tx.$executeRaw.bind(tx),
+            $transaction: async (run: (client: typeof tx) => unknown) =>
+              run(tx),
+          } as unknown as typeof db;
+          const send = vi.fn().mockResolvedValue({});
+          const tick = (at: Date) => runReminderTick(store, send, at, owner.id);
+          const row = (taskId: string, kind = "TASK") =>
+            tx.reminder.findFirstOrThrow({ where: { taskId, kind } });
+          // Multiple ticks allow the existing 20-second worker budget to yield.
+          for (let i = 0; i < 4; i++) await tick(now);
+          expect((await row(late.id)).state).toBe("SENT");
+          expect((await row(followLate.id, "FOLLOW_UP")).state).toBe("SENT");
+          expect((await row(expired.id)).state).toBe("CANCELLED");
+          expect((await row(followExpired.id, "FOLLOW_UP")).state).toBe(
+            "CANCELLED",
+          );
+          expect((await row(completed.id)).state).toBe("CANCELLED");
+          expect((await row(past.id)).state).toBe("CANCELLED");
+          expect(send).toHaveBeenCalledTimes(2);
+          expect(
+            send.mock.calls.map((call) => call[3]).sort((a, b) => a - b),
+          ).toEqual([1800, 3600]);
+          expect(
+            (await tx.task.findUniqueOrThrow({ where: { id: expired.id } }))
+              .status,
+          ).toBe("OPEN");
+
+          // An overdue reminder is deferred during silence without moving dueAt.
+          const quietPrefs = {
+            ...prefs,
+            quietEnabled: true,
+            quietStart: "22:00",
+            quietEnd: "08:00",
+          };
+          await tx.user.update({
+            where: { id: owner.id },
+            data: { reminderPreferences: quietPrefs },
+          });
+          const quiet = await createManagedTask(
+            tx,
+            owner.id,
+            taskInput.parse({
+              title: "Aviso durante silencio",
+              reminder: { mode: "AT", at: "2027-01-13T02:00:00Z" },
+            }),
+            { ...account, reminderPreferences: quietPrefs },
+            now,
+          );
+          await tick(new Date("2027-01-13T05:00:00Z"));
+          expect(await row(quiet.id)).toMatchObject({
+            state: "PENDING",
+            attempts: 0,
+            dueAt: new Date("2027-01-13T02:00:00Z"),
+            lockedUntil: new Date("2027-01-13T14:00:00Z"),
+          });
+          expect(send).toHaveBeenCalledTimes(2);
+          await tick(new Date("2027-01-13T14:00:00Z"));
+          expect((await row(quiet.id)).state).toBe("SENT");
+          expect(send).toHaveBeenCalledTimes(3);
+          throw rollback;
+        },
+        { timeout: 150_000, maxWait: 10_000 },
+      ),
+    ).rejects.toBe(rollback);
+  },
+  160_000,
+);
