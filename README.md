@@ -49,3 +49,12 @@ Escribir un pendiente simple y Enter conserva el flujo rápido. Varias acciones 
 Horarios explícitos se guardan con zona y relación a las/antes de; horas ambiguas requieren corrección. Condiciones y recurrencia solo conservan intención. «Aviso no programado» significa que no existe scheduler/notificación todavía.
 
 Aplicar migraciones con `npm run db:deploy`, generar cliente con `npm run db:generate` y reiniciar dev tras cambios Prisma. La migración 202612040002_capture_timing agrega timing nullable y recibos idempotentes; no modifica pendientes históricos. `npm run test:batch-postgres` prueba lotes contra la DB configurada en .env dentro de una transacción revertida; es opt-in y no aplica migraciones.
+
+## Captura cotidiana (iteración 7)
+
+En desktop el campo permanece visible al recorrer la lista. En móvil, el + flotante abre captura inferior con teclado o dictado; cerrar conserva el borrador, no lo guarda. Escape vuelve al +. Revisión de varias tareas mantiene fechas y horas por acción; si declaras cuatro y detecta menos, muestra aviso y puedes agregar faltantes antes de confirmar.
+
+Motor local por etapas, sin nuevas dependencias ni API de IA. Reconoce conectores discursivos e infinitivos en posiciones claras y conserva ambigüedades; no comprende todo el español ni corrige cualquier error del micrófono. `tests/capture-corpus.test.ts` valida conversaciones de 1–4 tareas y controles negativos. Evaluación de NLP.js, Chrono y spaCy y límites reales en PROJECT_CONTEXT.md.
+Las expresiones alrededor de las/cerca de las conservan precisión aproximada en horarios: la revisión y la lista muestran aprox. Las horas sin periodo claro siguen ambiguas. Cortes inferidos entre acciones sin conjunción requieren confirmación; no se fuerza la separación solo por decir un número de pendientes.
+
+El dictado muestra Beta por las limitaciones de interpretación de pendientes. Se conserva revisión manual y el motor actual, sin integrar IA local/remota por decisión del usuario. Resumen para otro chat: CONTINUAR_CHAT.txt.

@@ -1,0 +1,25 @@
+.capture-dock { position: sticky; top: 12px; z-index: 25; padding: 8px 0; border-radius: 24px; background: var(--surface); }
+.capture-surface { position: static; display: block; width: 100%; max-width: none; max-height: none; padding: 0; margin: 0; border: 0; overflow: visible; color: var(--ink); background: transparent; }
+.capture-sheet-heading, .capture-fab, .mobile-capture-error { display: none; }
+.pending-bubble { scroll-margin-top: 190px; }
+@media (max-width: 600px) {
+  .everyday-main { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
+  .capture-dock { position: static; padding: 0; height: 0; }
+  .capture-surface:not([data-capture-open=true]) { display: none; }
+  .capture-surface[data-capture-open=true] { position: fixed; inset: auto 0 0; margin: 0 auto; width: 100%; max-width: 600px; max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; padding: 20px 18px calc(22px + env(safe-area-inset-bottom)); border: 1px solid var(--line); border-bottom: 0; border-radius: 28px 28px 0 0; background: var(--bg); box-shadow: 0 -12px 60px #17102226; }
+  .capture-surface::backdrop { background: #17102270; backdrop-filter: blur(4px); }
+  .capture-sheet-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+  .mobile-capture-error { display: block; }
+  .capture-sheet-heading h2 { margin: 0 0 6px; font-size: 1.3rem; letter-spacing: -.03em; }
+  .capture-sheet-heading p { margin: 0; font-size: .9rem; color: var(--muted); }
+  .capture-sheet-heading .icon-button { flex-shrink: 0; }
+  .capture-fab { position: fixed; right: max(20px, env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 30; display: grid; place-items: center; width: 60px; height: 60px; border: 1px solid #ffffff30; border-radius: 22px; background: var(--purple); color: var(--bg); box-shadow: 0 6px 22px #4a257a40; transition: transform .16s, box-shadow .16s; }
+  .capture-fab:hover { transform: translateY(-2px); box-shadow: 0 9px 26px #4a257a55; }
+  .capture-fab[hidden] { display: none; }
+  .capture-fab:active { transform: scale(.95); }
+  .pending-bubble { scroll-margin-top: 16px; }
+  html:has(.capture-surface:modal) { overflow: hidden; }
+  .capture-surface:modal { animation: capture-sheet-in .22s ease-out; }
+}
+@keyframes capture-sheet-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .capture-fab { transition: none; } .capture-surface:modal { animation: none; } }

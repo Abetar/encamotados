@@ -6,6 +6,9 @@ export const taskTimingSchema = z.object({
   timezone: z.string().max(100).refine(value => { try { new Intl.DateTimeFormat('es-MX', { timeZone: value }); return true; } catch { return false; } }),
   dueTime: clockTime.nullable().optional(),
   plannedTime: clockTime.nullable().optional(),
+  dueTimeApproximate: z.boolean().optional(),
+  plannedTimeApproximate: z.boolean().optional(),
+  timeNeedsClarification: z.boolean().optional(),
   dueRelation: z.enum(['AT', 'BEFORE']).optional(),
   reminderRequested: z.boolean().default(false),
   condition: z.string().trim().max(1000).optional(),
@@ -18,10 +21,15 @@ export function inferredTiming(title: string, timezone: string, interpretation: 
   const reminderRequested = /\b(?:recuerdame|acuerdate|recordatorio|avisame)\b/.test(text);
   const recurrenceText = interpretation.signals.recurrence ? title.match(/\bcada\b.*|\b(?:todos los|diariamente|semanalmente|mensualmente)\b.*/i)?.[0] : undefined;
   const time = interpretation.signals.time;
-  if (!time && !reminderRequested && !recurrenceText) return null;
+  if (!time && !reminderRequested && !recurrenceText && !interpretation.signals.timeAmbiguous) return null;
   const field = dates?.plannedOn && !dates.dueOn ? 'plannedTime' : dates?.dueOn ? 'dueTime'
     : interpretation.date?.field === 'dueOn' || interpretation.signals.timeRelation === 'before' ? 'dueTime' : 'plannedTime';
-  return { timezone, reminderRequested, ...(time ? { [field]: time } : {}), ...(field === 'dueTime' && interpretation.signals.timeRelation === 'before' ? { dueRelation: 'BEFORE' as const } : {}), ...(recurrenceText ? { recurrenceText } : {}) };
+  return { timezone, reminderRequested, ...(interpretation.signals.timeAmbiguous ? { timeNeedsClarification: true } : {}), ...(time ? { [field]: time, ...(interpretation.signals.timeApproximate ? { [`${field}Approximate`]: true } : {}) } : {}), ...(field === 'dueTime' && interpretation.signals.timeRelation === 'before' ? { dueRelation: 'BEFORE' as const } : {}), ...(recurrenceText ? { recurrenceText } : {}) };
+}
+
+export function formatTaskTime(timing: TaskTiming | null | undefined, field: 'dueTime' | 'plannedTime'): string {
+  const time = timing?.[field];
+  return time ? `${time}${timing?.[`${field}Approximate`] ? ' aprox.' : ''}` : '';
 }
 
 // A contract, not a scheduler: no notification is promised or marked as delivered.
@@ -30,5 +38,5 @@ export function reminderIntent(task: { status?: string; dueOn: string | null; pl
   const { timing } = task;
   const day = timing.dueTime ? task.dueOn : task.plannedOn;
   const time = timing.dueTime ?? timing.plannedTime;
-  return { state: 'UNSCHEDULED' as const, day, time: time ?? null, timezone: timing.timezone, needsTime: !day || !time, conditional: Boolean(timing.condition), recurring: Boolean(timing.recurrenceText) };
+  return { state: 'UNSCHEDULED' as const, day, time: time ?? null, timezone: timing.timezone, needsTime: !day || !time, approximate: Boolean(timing.dueTime ? timing.dueTimeApproximate : timing.plannedTimeApproximate), conditional: Boolean(timing.condition), recurring: Boolean(timing.recurrenceText) };
 }

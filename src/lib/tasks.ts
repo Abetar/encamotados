@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { recommendCategory } from './categories';
 import { taskTimingSchema, type TaskTiming } from './timing';
+import { reminderChoiceSchema, repeatSchema, civilDay, type RepeatSpec } from './automation';
 export const dateOnly = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => {
   const date = new Date(`${value}T12:00:00Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
@@ -14,6 +15,7 @@ export const taskInput = z.object({
   plannedOn: dateOnly.nullable().default(null),
   estimateMinutes: z.number().int().min(1).max(1440).nullable().default(null),
   timing: taskTimingSchema.nullable().default(null),
+  reminder: reminderChoiceSchema.optional(), repeat: repeatSchema.nullable().optional(), followUpOn: civilDay.nullable().optional(),
 }).strict().transform(value => ({ ...value, category: value.category ?? recommendCategory(value.title) }));
 export const taskPatch = z.object({
   title: z.string().trim().min(1).max(200).optional(),
@@ -25,11 +27,17 @@ export const taskPatch = z.object({
   estimateMinutes: z.number().int().min(1).max(1440).nullable().optional(),
   status: z.enum(['OPEN', 'DONE']).optional(),
   timing: taskTimingSchema.nullable().optional(),
+  reminder: reminderChoiceSchema.optional(), repeat: repeatSchema.nullable().optional(), followUpOn: civilDay.nullable().optional(),
 }).strict().refine(value => Object.keys(value).length > 0);
 export type TaskDTO = {
   id: string; title: string; description: string; status: 'OPEN' | 'DONE'; priority: 'LOW' | 'NORMAL' | 'HIGH';
   category: string; dueOn: string | null; plannedOn: string | null; estimateMinutes: number | null;
   timing?: TaskTiming | null;
+  followUpOn?: string | null;
+  repeat?: RepeatSpec | null;
+  reminderMode?: string;
+  manualReminderAt?: string | null;
+  reminders?: Array<{ kind: string; state: string; dueAt: string | null; reason: string | null }>;
 };
 export function todayIn(timezone: string, now = new Date()) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);

@@ -1,10 +1,10 @@
 import 'server-only';
 import { createHash } from 'node:crypto';
-import type { PrismaClient, Prisma } from '@prisma/client';
+import type { PrismaClient, Prisma } from '@/generated/prisma';
 import { z } from 'zod';
 import { db } from './db';
 import { taskInput } from './tasks';
-import { timingForDatabase } from './task-data';
+import { accountForSchedule, createManagedTask } from './task-service';
 
 export const captureBatchInput = z.object({ requestId: z.string().uuid(), tasks: z.array(taskInput).min(1).max(20) }).strict();
 export class CaptureConflict extends Error {}
@@ -24,7 +24,8 @@ export async function saveCaptureBatch(ownerId: string, input: Batch, store: Bat
   try {
     return await store.$transaction(async tx => {
       const tasks = [];
-      for (const task of input.tasks) tasks.push(await tx.task.create({ data: { ...task, ownerId, timing: timingForDatabase(task.timing) }, select: { id: true } }));
+      const account = await accountForSchedule(tx, ownerId);
+      for (const task of input.tasks) tasks.push(await createManagedTask(tx, ownerId, task, account));
       const ids = tasks.map(task => task.id);
       await tx.captureSubmission.create({ data: { ownerId, requestId: input.requestId, requestHash, taskIds: ids } });
       return { ids, replayed: false };

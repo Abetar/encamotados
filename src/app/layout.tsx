@@ -1,10 +1,14 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
+import { PwaControls } from '@/components/pwa-controls';
+import './core.css';
+export const viewport: Viewport = { themeColor: '#6b42b5', width: 'device-width', initialScale: 1, interactiveWidget: 'resizes-content' };
 import './globals.css';
 import './everyday.css';
 import './pill-select.css';
 import './smart-capture.css';
 import './motion.css';
 import './capture-review.css';
+import './capture-surface.css';
 export const metadata: Metadata = {
   metadataBase: new URL('https://encamotados.com'), title: { default: 'Encamotados — Menos cosas en la cabeza', template: '%s | Encamotados' },
   description: 'Tus pendientes, tus compromisos, tu chamba y tu vida. Porque la vida no se organiza en sprints.',
@@ -12,7 +16,5 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="es-MX" data-scroll-behavior="smooth"><body><a className="skip-link" href="#main">Saltar al contenido</a>{children}</body></html>;
+  return <html lang="es-MX" data-scroll-behavior="smooth"><body><a className="skip-link" href="#main">Saltar al contenido</a>{children}<PwaControls/></body></html>;
 }
-
-

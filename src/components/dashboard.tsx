@@ -1,6 +1,9 @@
 'use client';
+import type { RepeatSpec } from '@/lib/automation';
+import { RepeatControls } from './repeat-controls';
+import { TaskScheduleDialog } from './task-schedule-dialog';
 
-import { useMemo, useRef, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Check, LoaderCircle, Plus, Search, Settings2, SlidersHorizontal, X } from 'lucide-react';
@@ -22,12 +25,17 @@ import { runCapture } from '@/lib/capture-engine';
 import type { ConversationResult, TaskCandidate } from '@/lib/interpretation/conversation';
 import { CaptureReview } from './capture-review';
 import { DictationButton } from './dictation-button';
-import { inferredTiming } from '@/lib/timing';
+import { CaptureSurface } from './capture-surface';
+import { formatTaskTime, inferredTiming } from '@/lib/timing';
 
-type Props = { tasks: TaskDTO[]; name: string; today: string; timezone: string };
+type Props = { tasks: TaskDTO[]; name: string; today: string; timezone: string; deliveryReady?: boolean };
 
-export function Dashboard({ tasks, name, today, timezone }: Props) {
+export function Dashboard({ tasks, name, today, timezone, deliveryReady = false }: Props) {
   const router = useRouter();
+  const [captureRepeat, setCaptureRepeat] = useState<RepeatSpec | null>(null);
+  const [scheduleEditor, setScheduleEditor] = useState<{ task: TaskDTO; mode: 'reminder' | 'repeat' | 'followup' } | null>(null);
+  const deepLink = useRef(false);
+  useEffect(() => { if (deepLink.current) return; const query = new URLSearchParams(window.location.search); const task = tasks.find(item => item.id === query.get('task')); if (task) { deepLink.current = true; if (query.get('followup')) setScheduleEditor({ task, mode: 'followup' }); else setEditing(task); } }, [tasks]);
   const [view, setView] = useState<TaskView>('all');
   const [arrivals, setArrivals] = useState<string[]>([]);
   const [query, setQuery] = useState('');
@@ -43,6 +51,7 @@ export function Dashboard({ tasks, name, today, timezone }: Props) {
   const [notice, setNotice] = useState('');
   const [review, setReview] = useState<{ result: ConversationResult; requestId: string } | null>(null);
   const [dictating, setDictating] = useState(false);
+  const [captureOpen, setCaptureOpen] = useState(false);
   const [captureSource, setCaptureSource] = useState<'text' | 'dictation'>('text');
   const captureRef = useRef<HTMLTextAreaElement>(null);
   const pending = busy || refreshing;
@@ -57,6 +66,11 @@ export function Dashboard({ tasks, name, today, timezone }: Props) {
   const submitting = useRef(false);
   const quickRequest = useRef<{ fingerprint: string; requestId: string } | null>(null);
 
+  function showReview(result: ConversationResult) {
+    setError(''); setCaptureOpen(false);
+    setReview({ result: prepareReview(result), requestId: crypto.randomUUID() });
+  }
+
   function openEditor(task: TaskDTO | 'new', mode: 'details' | 'date' | 'delete' = 'details') {
     setError(''); setEditorMode(mode); setEditing(task);
   }
@@ -64,7 +78,7 @@ export function Dashboard({ tasks, name, today, timezone }: Props) {
     if (result.candidates.length !== 1) return result;
     const manualDate = Object.hasOwn(captureOverrides, 'dueOn') || Object.hasOwn(captureOverrides, 'plannedOn');
     return { ...result, candidates: result.candidates.map(task => ({ ...task,
-      category: captureOverrides.category ?? task.category, priority: captureOverrides.priority ?? task.priority,
+      category: captureOverrides.category ?? task.category, priority: captureOverrides.priority ?? task.priority, ...(captureRepeat ? { repeat: captureRepeat } : {}),
       ...(manualDate ? { dueOn: captureOverrides.dueOn ?? null, plannedOn: captureOverrides.plannedOn ?? null } : {}),
     })) };
   }
@@ -107,15 +121,16 @@ export function Dashboard({ tasks, name, today, timezone }: Props) {
     event.preventDefault();
     if (pending || dictating) return;
     const result = runCapture({ source: captureSource, text: title, timezone });
-    if (result.requiresReview || title.length > 200) { setError(''); setReview({ result: prepareReview(result), requestId: crypto.randomUUID() }); return; }
+    if (result.requiresReview || title.length > 200) { showReview(result); return; }
     const body = capturePayload(title, interpretation, captureOverrides);
-    const task = { ...body, timing: inferredTiming(title, timezone, interpretation, body) };
+    const task = { ...body, repeat: captureRepeat, timing: inferredTiming(title, timezone, interpretation, body) };
     const fingerprint = JSON.stringify(task);
     if (quickRequest.current?.fingerprint !== fingerprint) quickRequest.current = { fingerprint, requestId: crypto.randomUUID() };
     if (await mutate('/api/tasks/batch', 'POST', { requestId: quickRequest.current.requestId, tasks: [task] })) {
       quickRequest.current = null;
       setTitle('');
-      setCaptureSource('text');
+      setCaptureOpen(false);
+      setCaptureSource('text'); setCaptureRepeat(null);
       setCaptureOverrides({});
       setNotice(task.timing?.reminderRequested ? 'Anotado. La solicitud se conserva, pero todavía no se programan avisos.' : 'Anotado. Una cosa menos en la cabeza.');
       captureRef.current?.focus();
@@ -124,14 +139,15 @@ export function Dashboard({ tasks, name, today, timezone }: Props) {
 
   async function saveReview(candidates: TaskCandidate[]) {
     if (!review) return;
-    const inputs = candidates.map(({ title, category, priority, dueOn, plannedOn, timing, description }) => ({ title, category, priority, dueOn, plannedOn, timing, description }));
+    const inputs = candidates.map(({ title, category, priority, dueOn, plannedOn, timing, description, repeat }) => ({ title, category, priority, dueOn, plannedOn, timing, description, ...(repeat ? { repeat } : {}) }));
     if (await mutate('/api/tasks/batch', 'POST', { requestId: review.requestId, tasks: inputs })) {
-      setReview(null); setTitle(''); setCaptureSource('text'); setCaptureOverrides({}); setNotice('Listo. Ya no tienes que llevarlo todo en la cabeza.');
+      setReview(null); setTitle(''); setCaptureSource('text'); setCaptureRepeat(null); setCaptureOverrides({}); setNotice('Listo. Ya no tienes que llevarlo todo en la cabeza.');
     }
   }
 
   async function quickAction(task: TaskDTO, action: QuickAction) {
     if (pending) return;
+    if (action === 'reminder' || action === 'repeat' || action === 'followup') { setError(''); setCaptureOpen(false); setScheduleEditor({ task, mode: action }); return; }
     if (action === 'edit' || action === 'date' || action === 'delete') { openEditor(task, action === 'edit' ? 'details' : action); return; }
     if (action === 'duplicate') {
       // Send every editable field explicitly: duplication must not reinterpret an old title.
@@ -161,26 +177,31 @@ export function Dashboard({ tasks, name, today, timezone }: Props) {
           <p>{openCount === 0 ? 'Empieza por eso que no quieres olvidar.' : `${openCount} ${openCount === 1 ? 'pendiente. Vamos' : 'pendientes. Vamos'} de uno en uno.`}</p>
         </section>
 
+        <CaptureSurface open={captureOpen} onOpenChange={setCaptureOpen} busy={pending} dictating={dictating} otherDialog={Boolean(review || editing || scheduleEditor)}>
         <form className="capture-bubble" onSubmit={quickCapture}>
           <div className="capture-line">
             <Plus size={22} aria-hidden="true" />
-            <textarea ref={captureRef} rows={1} name="title" required maxLength={6000} value={title} readOnly={pending || dictating} onChange={event => { setTitle(event.target.value); if (!event.target.value) { setCaptureOverrides({}); setCaptureSource('text'); } }} onKeyDown={event => {
+            <textarea ref={captureRef} rows={1} name="title" required maxLength={6000} value={title} readOnly={pending || dictating} onChange={event => { setTitle(event.target.value); if (!event.target.value) { setCaptureOverrides({}); setCaptureSource('text'); setCaptureRepeat(null); } }} onKeyDown={event => {
               if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); }
             }} aria-label="Nuevo pendiente" placeholder="¿Qué traes pendiente?" autoComplete="off" />
             <button className="capture-submit" disabled={pending || dictating || !title.trim()} aria-label="Anotar pendiente">{pending ? <LoaderCircle size={21} className="spin" /> : <Plus size={23} />}</button>
           </div>
           <DictationButton disabled={pending} baseText={title} onActiveChange={setDictating} onComplete={(text, shouldReview) => {
             setTitle(text); setCaptureSource('dictation');
-            if (shouldReview) { setError(''); setReview({ result: prepareReview(runCapture({ source: 'dictation', text, timezone })), requestId: crypto.randomUUID() }); }
+            if (shouldReview) showReview(runCapture({ source: 'dictation', text, timezone }));
           }}/>
           {title.trim() && !dictating && (capturePreview.requiresReview
             ? <p className="interpretation-hint">{capturePreview.candidates.length > 1 ? `Detectamos ${capturePreview.candidates.length} pendientes. Revisarás la categoría y las fechas de cada uno antes de guardar.` : 'Revisaremos el texto antes de guardar para que no se pierdan detalles.'}</p>
             : title.length <= 200 && <CaptureSuggestions interpretation={interpretation} overrides={captureOverrides} onChange={setCaptureOverrides} />)}
+          {title.trim() && !dictating && !capturePreview.requiresReview && <RepeatControls value={captureRepeat} onChange={setCaptureRepeat} today={today} expression={inferredTiming(title, timezone, interpretation)?.recurrenceText}/>}
+          {error && captureOpen && <p role="alert" className="alert mobile-capture-error">{error}</p>}
         </form>
+        </CaptureSurface>
 
         <div className="everyday-feedback" aria-live="polite" role="status">{notice && <span><Check size={16} />{notice}</span>}</div>
         {error && <p role="alert" className="alert">{error}</p>}
 
+        {!deliveryReady && tasks.some(task => task.reminders?.some(row => row.state === 'PENDING')) && <p className="reminder-setup-note">Avisos guardados. Falta activar los envíos del servidor en Preferencias.</p>}
         <ViewTabs value={view} onChange={setView} todayCount={selectTasks(tasks, 'today', today).length} />
 
         <section aria-label={copy.nav[view]} aria-busy={pending}>
@@ -196,7 +217,7 @@ export function Dashboard({ tasks, name, today, timezone }: Props) {
           </div>}
           {!showFilters && (category || query) && <button className="active-filter-summary" onClick={() => setShowFilters(true)}>Filtros activos: {[category, query].filter(Boolean).join(' · ')} · Editar</button>}
 
-          <div key={view} className="task-view-content">{filtered.length === 0 ? <EmptyState view={view} filtered={Boolean(query || category)} hasTasks={tasks.length > 0} onCapture={() => captureRef.current?.focus()} /> : <ul className="pending-bubbles">
+          <div key={view} className="task-view-content">{filtered.length === 0 ? <EmptyState view={view} filtered={Boolean(query || category)} hasTasks={tasks.length > 0} onCapture={() => { setCaptureOpen(true); captureRef.current?.focus(); }} /> : <ul className="pending-bubbles">
             {filtered.map(task => <li key={task.id} className={`pending-bubble ${task.status === 'DONE' ? 'is-done' : ''} ${arrivals.includes(task.id) ? 'bubble-fresh' : ''}`}>
               <button disabled={pending} className="bubble-check" aria-label={task.status === 'DONE' ? `Reabrir ${task.title}` : `Completar ${task.title}`} onClick={async () => {
                 if (await mutate(`/api/tasks/${task.id}`, 'PATCH', { status: task.status === 'DONE' ? 'OPEN' : 'DONE' })) setNotice(task.status === 'DONE' ? 'Pendiente reabierto.' : 'Una menos, vámonos.');
@@ -204,8 +225,8 @@ export function Dashboard({ tasks, name, today, timezone }: Props) {
               <button className="bubble-content" aria-label={`Editar ${task.title}`} onClick={() => openEditor(task)}>
                 <strong>{task.title}</strong>
                 <span className="bubble-meta"><span className="bubble-category">{task.category}</span>{task.dueOn && <span className={task.dueOn < today && task.status === 'OPEN' ? 'overdue-text' : ''}>Límite: {formatDate(task.dueOn)}</span>}{task.plannedOn && <span>Planeado: {formatDate(task.plannedOn)}</span>}{task.estimateMinutes && <span>{task.estimateMinutes} min</span>}{task.priority === 'HIGH' && <span className="bubble-important">Importante</span>}</span>
-                {(task.timing?.dueTime || task.timing?.plannedTime) && <span className="bubble-meta">{task.timing?.dueTime && `Límite ${task.timing.dueRelation === 'BEFORE' ? 'antes de ' : ''}${task.timing.dueTime}`}{task.timing?.plannedTime && ` Planeado ${task.timing.plannedTime}`}</span>}
-                {task.timing?.reminderRequested && <span className="bubble-meta">Aviso no programado</span>}
+                {(task.timing?.dueTime || task.timing?.plannedTime) && <span className="bubble-meta">{task.timing?.dueTime && `Límite ${task.timing.dueRelation === 'BEFORE' ? 'antes de ' : ''}${formatTaskTime(task.timing, 'dueTime')}`}{task.timing?.plannedTime && ` Planeado ${formatTaskTime(task.timing, 'plannedTime')}`}</span>}
+                {task.followUpOn && <span className="bubble-meta">Seguimiento: {formatDate(task.followUpOn)}</span>}{task.repeat && <span className="bubble-meta">Se repite</span>}{task.reminders?.filter(row => row.state !== 'CANCELLED').map(row => <span key={row.kind} className="bubble-meta schedule-summary">{row.state === 'PENDING' && row.dueAt ? `Aviso: ${new Intl.DateTimeFormat('es-MX', { dateStyle: 'short', timeStyle: 'short', timeZone: timezone }).format(new Date(row.dueAt))}` : row.state === 'SENT' ? 'Enviado al servicio push' : row.state === 'FAILED' ? 'Aviso fallido: puedes reprogramarlo' : 'Aviso pendiente de configuración'}</span>)}
               </button>
               <TaskActions task={task} busy={pending} onAction={action => void quickAction(task, action)} />
             </li>)}
@@ -226,7 +247,8 @@ export function Dashboard({ tasks, name, today, timezone }: Props) {
         onDelete={async () => {
           if (editing !== 'new' && await mutate(`/api/tasks/${editing.id}`, 'DELETE')) { setEditing(null); setNotice('Pendiente eliminado.'); }
         }} />}
-      {review && <CaptureReview key={review.requestId} result={review.result} timezone={timezone} busy={pending} error={error} onClose={() => { if (!pending) setReview(null); }} onSave={saveReview}/>}
+      {scheduleEditor && <TaskScheduleDialog task={scheduleEditor.task} mode={scheduleEditor.mode} today={today} timezone={timezone} busy={pending} error={error} onClose={() => { if (!pending) { setScheduleEditor(null); setError(''); } }} onSave={async body => { if (await mutate(`/api/tasks/${scheduleEditor.task.id}`, 'PATCH', body)) { setScheduleEditor(null); setNotice('Programación actualizada.'); } }}/>}
+      {review && <CaptureReview key={review.requestId} result={review.result} timezone={timezone} busy={pending} error={error} onClose={() => { if (!pending) { setReview(null); setCaptureOpen(true); } }} onSave={saveReview}/>}
     </div>
   );
 }
@@ -234,4 +256,3 @@ export function Dashboard({ tasks, name, today, timezone }: Props) {
 function formatDate(value: string) {
   return new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${value}T12:00:00Z`));
 }
-

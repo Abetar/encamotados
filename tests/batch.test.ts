@@ -10,7 +10,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.authorize.mockResolvedValue({ userId: 'owner' }); mocks.read.mockResolvedValue(raw); mocks.receipt.mockResolvedValue(null);
   mocks.create.mockResolvedValueOnce({ id: 'a' }).mockResolvedValueOnce({ id: 'b' });
-  mocks.transaction.mockImplementation(async run => run({ task: { create: mocks.create }, captureSubmission: { create: mocks.saveReceipt } }));
+  mocks.transaction.mockImplementation(async run => run({ user: { findUniqueOrThrow: async () => ({ timezone: 'America/Mexico_City', reminderPreferences: null }) }, task: { create: mocks.create }, captureSubmission: { create: mocks.saveReceipt } }));
 });
 describe('lotes confirmados', () => {
   it('guarda todo bajo propietario de sesión en una transacción y no almacena texto original', async () => {

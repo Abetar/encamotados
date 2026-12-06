@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { Prisma } from '@prisma/client';
+import type { Prisma } from '@/generated/prisma';
 import { randomUUID } from 'node:crypto';
 import { db } from '../src/lib/db';
 import { captureBatchInput, saveCaptureBatch } from '../src/lib/batch';
@@ -25,10 +25,11 @@ it.runIf(process.env.RUN_DATABASE_TESTS === '1')('PostgreSQL: lote atómico, rei
           }
         },
       };
-      const input = captureBatchInput.parse({ requestId: randomUUID(), tasks: [{ title: 'Cobrar prueba', dueOn: '2027-01-15', timing: { timezone: 'America/Mexico_City', dueTime: '18:00', dueRelation: 'BEFORE', reminderRequested: true } }, { title: 'Comprar prueba' }] });
+      const input = captureBatchInput.parse({ requestId: randomUUID(), tasks: [{ title: 'Cobrar prueba', dueOn: '2027-01-15', timing: { timezone: 'America/Mexico_City', dueTime: '18:00', dueTimeApproximate: true, dueRelation: 'BEFORE', reminderRequested: true } }, { title: 'Comprar prueba', plannedOn: '2027-01-16', timing: { timezone: 'America/Mexico_City', plannedTime: '19:00', plannedTimeApproximate: true } }] });
       const saved = await saveCaptureBatch(a.id, input, store);
       expect(saved.ids).toHaveLength(2);
-      expect((await tx.task.findUniqueOrThrow({ where: { id: saved.ids[0] } })).timing).toMatchObject({ dueTime: '18:00', dueRelation: 'BEFORE' });
+      expect((await tx.task.findUniqueOrThrow({ where: { id: saved.ids[0] } })).timing).toMatchObject({ dueTime: '18:00', dueTimeApproximate: true, dueRelation: 'BEFORE' });
+      expect((await tx.task.findUniqueOrThrow({ where: { id: saved.ids[1] } })).timing).toMatchObject({ plannedTime: '19:00', plannedTimeApproximate: true });
       expect(await saveCaptureBatch(a.id, input, store)).toMatchObject({ ids: saved.ids, replayed: true });
       expect(await tx.task.count({ where: { ownerId: a.id } })).toBe(2);
       await expect(saveCaptureBatch(a.id, { ...input, tasks: [{ ...input.tasks[0], title: 'Otro contenido' }] }, store)).rejects.toThrow('otros datos');

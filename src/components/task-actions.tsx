@@ -4,9 +4,9 @@ import { useEffect, useRef } from 'react';
 import { CategoryIcon } from './category-icon';
 import type { TaskDTO } from '@/lib/tasks';
 
-export type QuickAction = 'edit' | 'today' | 'tomorrow' | 'date' | 'clear' | 'duplicate' | 'delete';
+export type QuickAction = 'edit' | 'today' | 'tomorrow' | 'date' | 'clear' | 'duplicate' | 'delete' | 'reminder' | 'repeat' | 'followup';
 const actions: ReadonlyArray<[QuickAction, string]> = [
-  ['edit', 'Editar'], ['today', 'Mover a hoy'], ['tomorrow', 'Mover a mañana'],
+  ['edit', 'Editar'], ['reminder', 'Recordatorio'], ['repeat', 'Se repite'], ['followup', 'Dar seguimiento'], ['today', 'Mover a hoy'], ['tomorrow', 'Mover a mañana'],
   ['date', 'Cambiar fecha planeada'], ['clear', 'Quitar fecha planeada'], ['duplicate', 'Duplicar'], ['delete', 'Eliminar'],
 ];
 

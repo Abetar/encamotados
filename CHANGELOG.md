@@ -128,3 +128,31 @@
 - Unificada validación de introducciones entre reconocimiento de infinitivos y segmentación; limpieza completa de modificadores de días. Dos candidatos con fechas independientes y categorías Finanzas/Chamba.
 - Pruebas exactas y cuatro variantes más controles de finalidad/destinatario: 151 aprobadas, una integración opt-in omitida. Sin migración ni despliegue; aceptación de voz real pendiente.
 - Build Webpack/TypeScript y diff --check aprobados al cerrar este arreglo.
+
+## 2026-12-05 — Iteración 7: cláusulas y captura responsive
+
+- Motor modular: spanish.ts + segmentation.ts + conversation.ts, conectores confirmados por acción, ámbitos de fechas y protección de objetos/finalidad/citas. Resuelto caso así como también, sin transferir horas al siguiente pendiente.
+- Conteo declarado con aviso si faltan candidatos; revisión permite agregar/editar faltantes y bloquea títulos vacíos.
+- Desktop captura sticky; móvil + flotante abre diálogo inferior, borrador preservado, foco/Escape y una sola instancia de formulario/micrófono.
+- Corpus de 33 casos nuevos de 1–4 tareas y controles negativos; evaluación documentada de NLP.js/Chrono/spaCy, sin nuevas dependencias ni servicios.
+- QA en navegador con 36 tareas ficticias, scroll desktop y 390x844 móvil: apertura/cierre, borrador, revisión de cuatro candidatos y agregar faltante. Sin guardar datos ni micrófono real; fixture eliminada, servidor propio detenido.
+- Sin migraciones, commit, push ni despliegue. Android físico/teclado virtual y aceptación con voz real siguen pendientes.
+- Cierre: 184 pruebas aprobadas, una integración opt-in omitida; build Webpack/TypeScript aprobado sin fixture QA; diff --check aprobado tras quitar línea vacía final.
+
+## 2026-12-05 — Tres acciones consecutivas y horarios aproximados
+
+- Reproducido dictado Carlos/Ulises/despensa que devolvía dos tareas. Segunda pasada conservadora separa acciones sin conjunción cuando tienen cierre/evidencia temporal; conserva mandarle facturar y pide confirmar cortes inferidos.
+- Relojes aproximados con spans compartidos para limpiar títulos; precisión opcional en timing JSON, etiquetas aprox. y acción explícita para fijar hora exacta. Sin migración ni reinterpretación histórica.
+- 203 pruebas aprobadas y una integración opt-in omitida; integración real batch PostgreSQL aprobada con rollback y lectura de ambos flags aproximados.
+- HTML del ejemplo QA contiene tres candidatos; interacción de su diálogo no verificada en navegador. Fixture retirada; voz real pendiente. Sin nuevas dependencias, commit, push ni despliegue.
+- Cierre: build Webpack/TypeScript final aprobado sin ruta QA, 203 pruebas aprobadas y diff --check sin errores. Se limpió únicamente el tipo generado de la fixture retirada; no se detuvo el servidor del usuario.
+
+## 2026-12-05 — Etiqueta beta y continuidad sin IA
+
+- Mini badge Beta junto al micrófono, descripción accesible y nota visible sobre interpretación de pendientes en desarrollo.
+- Decisión del usuario: conservar motor actual, sin modelos locales ni APIs de IA; nuevas ampliaciones pospuestas. Caso de finales de mes documentado como pendiente real.
+- CONTINUAR_CHAT.txt y documentación de continuidad actualizados. Ajuste de presentación/documentación: sin cambiar parser, datos ni dependencias.
+- Verificación del badge: compilación Webpack/TypeScript aprobada; sin cambios del motor. TXT de continuidad creado en el proyecto y copia entregable en outputs.
+
+## 2026-12-05 — Inicio core/Android
+- Bloque 1 revisado y documentado. Se mantienen cambios anteriores y dictado Beta sin ampliar semántica. Plan/dominio/scheduler sin activar por decisión del usuario.

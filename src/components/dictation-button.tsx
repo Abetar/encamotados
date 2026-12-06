@@ -66,9 +66,10 @@ export function DictationButton({ disabled, baseText, onComplete, onActiveChange
     catch { recognition.current = null; onActiveChange(false); setMessage('No se pudo iniciar el dictado. Puedes continuar escribiendo.'); }
   }
   return <div className="dictation-controls">
-    <button type="button" className={`icon-button ${active ? 'dictation-active' : ''}`} disabled={disabled || supported !== true} aria-label={active ? 'Terminar dictado' : 'Dictar pendiente'} aria-pressed={active} aria-describedby="dictation-privacy" onClick={() => active ? stop(false) : start()}>{active ? <Square size={19}/> : <Mic size={21}/>}</button>
+    <button type="button" className={`icon-button ${active ? 'dictation-active' : ''}`} disabled={disabled || supported !== true} aria-label={active ? 'Terminar dictado' : 'Dictar pendiente (beta)'} aria-pressed={active} aria-describedby="dictation-privacy dictation-beta-note" title="Beta: seguimos mejorando la interpretación de los pendientes" onClick={() => active ? stop(false) : start()}>{active ? <Square size={19}/> : <Mic size={21}/>}<span className="dictation-beta" aria-hidden="true">Beta</span></button>
     {active && <button type="button" className="icon-button" aria-label="Cancelar dictado" onClick={() => stop(true)}><X size={18}/></button>}
     <small id="dictation-privacy">{supported === false ? 'Sin dictado en este navegador. Puedes usar el micrófono de tu teclado.' : 'El dictado del navegador puede usar servicios remotos. No guardamos audio.'}</small>
+    <small id="dictation-beta-note" className="dictation-beta-note">Interpretación de pendientes en beta. Seguimos mejorándola.</small>
     {active && <p role="status" className="dictation-preview">Escuchando… {preview || 'Habla con calma. Puedes detenerlo cuando quieras.'}</p>}
     {message && <p role="status" className="interpretation-hint">{message}</p>}
   </div>;

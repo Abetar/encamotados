@@ -7,7 +7,7 @@ export async function GET() {
   try {
     const session = await getSession();
     if (!session?.user.id) return Response.json({ error: 'Inicia sesión' }, { status: 401 });
-    const user = await db.user.findUnique({ where: { id: session.user.id }, select: { name: true, email: true, locale: true, timezone: true, tasks: true } });
+    const user = await db.user.findUnique({ where: { id: session.user.id }, select: { name: true, email: true, locale: true, timezone: true, reminderPreferences: true, tasks: true, recurrences: true, reminders: { select: { taskId: true, kind: true, state: true, dueAt: true, acceptedAt: true, reason: true } }, pushSubscriptions: { select: { label: true, createdAt: true } } } });
     return Response.json(user, { headers: { 'Content-Disposition': 'attachment; filename="encamotados-datos.json"', 'Cache-Control': 'no-store' } });
   } catch { return Response.json({ error: 'No pudimos exportar tus datos' }, { status: 503 }); }
 }
@@ -17,7 +17,7 @@ export async function PATCH(request: Request) {
     if (auth.error) return auth.error;
     const parsed = preferences.safeParse(await readBody(request));
     if (!parsed.success) return Response.json({ error: 'Zona horaria inválida' }, { status: 400 });
-    await db.user.update({ where: { id: auth.userId }, data: parsed.data });
+    await db.$transaction(async tx => { await tx.user.update({ where: { id: auth.userId }, data: parsed.data }); await tx.scheduleRefresh.upsert({ where: { ownerId: auth.userId! }, create: { ownerId: auth.userId! }, update: { cursor: null } }); });
     return Response.json({ ok: true });
   } catch { return Response.json({ error: 'No pudimos guardar tus preferencias' }, { status: 400 }); }
 }

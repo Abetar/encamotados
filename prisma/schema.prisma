@@ -1,5 +1,6 @@
 generator client {
   provider = "prisma-client-js"
+  output = "../src/generated/prisma"
 }
 datasource db {
   provider = "postgresql"
@@ -35,6 +36,11 @@ model User {
   sessions Session[]
   tasks Task[]
   captureSubmissions CaptureSubmission[]
+  reminderPreferences Json?
+  reminders Reminder[]
+  pushSubscriptions PushSubscription[]
+  recurrences Recurrence[]
+  scheduleRefresh ScheduleRefresh?
 }
 model Account {
   id String @id @default(cuid())
@@ -85,7 +91,16 @@ model Task {
   completedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  reminderMode String @default("INHERIT") @db.VarChar(12)
+  manualReminderAt DateTime?
+  recurrenceId String?
+  recurrence Recurrence? @relation(fields: [recurrenceId], references: [id], onDelete: Cascade)
+  occurrenceOn String? @db.VarChar(10)
+  reminders Reminder[]
+  @@unique([id, ownerId])
+  @@unique([recurrenceId, occurrenceOn])
   @@index([ownerId, status, dueOn])
+  @@index([ownerId, status, id])
 }
 model RateLimit {
   key String @id
@@ -100,4 +115,82 @@ model CaptureSubmission {
   createdAt DateTime @default(now())
   owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   @@id([ownerId, requestId])
+  @@index([createdAt])
+}
+model Recurrence {
+  id String @id @default(cuid())
+  ownerId String
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  rule Json
+  template Json
+  active Boolean @default(true)
+  tasks Task[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([ownerId, active])
+}
+model Reminder {
+  id String @id @default(cuid())
+  ownerId String
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  taskId String
+  task Task @relation(fields: [taskId, ownerId], references: [id, ownerId], onDelete: Cascade)
+  kind String @db.VarChar(12)
+  state String @default("PENDING") @db.VarChar(12)
+  dueAt DateTime?
+  scheduleKey String @db.VarChar(64)
+  version Int @default(1)
+  attempts Int @default(0)
+  lockedUntil DateTime?
+  leaseToken String?
+  acceptedAt DateTime?
+  reason String? @db.VarChar(40)
+  deliveries PushDelivery[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([taskId, kind])
+  @@unique([id, ownerId])
+  @@index([state, dueAt])
+  @@index([state, lockedUntil])
+  @@index([ownerId, taskId])
+  @@index([state, updatedAt])
+}
+model PushSubscription {
+  id String @id @default(cuid())
+  ownerId String
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  endpoint String @unique @db.VarChar(2048)
+  p256dh String @db.VarChar(200)
+  auth String @db.VarChar(100)
+  label String @default("Navegador") @db.VarChar(60)
+  deliveries PushDelivery[]
+  createdAt DateTime @default(now())
+  @@unique([id, ownerId])
+  @@index([ownerId])
+}
+model PushDelivery {
+  id String @id @default(cuid())
+  ownerId String
+  reminderId String
+  reminder Reminder @relation(fields: [reminderId, ownerId], references: [id, ownerId], onDelete: Cascade)
+  subscriptionId String
+  subscription PushSubscription @relation(fields: [subscriptionId, ownerId], references: [id, ownerId], onDelete: Cascade)
+  version Int
+  token String @unique @default(uuid())
+  state String @default("PENDING") @db.VarChar(12)
+  acceptedAt DateTime?
+  shownAt DateTime?
+  createdAt DateTime @default(now())
+  @@unique([reminderId, subscriptionId, version])
+  @@index([createdAt])
+}
+model ScheduleRefresh {
+  ownerId String @id
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  cursor String?
+  createdAt DateTime @default(now())
+}
+model SchedulerState {
+  id String @id
+  nextCleanupAt DateTime
 }

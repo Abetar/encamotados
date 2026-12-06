@@ -32,6 +32,6 @@ export function CaptureSuggestions({ interpretation, overrides, onChange }: Prop
         onChange({ ...overrides, [field]: null, [nextField]: date }); setEditingDate(false);
       }}>Usar como {field === 'dueOn' ? 'fecha planeada' : 'fecha límite'}</button>
     </div>}
-    {interpretation.hints.length > 0 && <p className="interpretation-hint">{interpretation.hints.join(' ')}</p>}
+    {interpretation.hints.length > 0 && <p className="interpretation-hint">{interpretation.hints.map(hint => hint.startsWith('Repetición detectada') ? 'Repetición detectada. Puedes activarla en «Se repite».' : hint).join(' ')}</p>}
   </div>;
 }

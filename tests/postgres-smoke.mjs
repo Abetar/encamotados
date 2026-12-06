@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient } from '../src/generated/prisma/index.js';
 
 // Explicit opt-in script. All writes use newly created owners inside one rollback.
 // Never run migrations, read existing users, or delete existing resources here.

@@ -107,3 +107,29 @@ Siguiente iteración: aceptación de captura y acciones con sesión y Android re
 - [x] Reconocer infinitivos en introducciones claras y avisar sobre fragmentos separados no interpretables; vista previa por candidatos.
 - [ ] Repetir frase real con micrófono y confirmar dos candidatos, categoría, destinatario y fechas; ampliar reglas según fallos observados.
 - [x] Reproducir y corregir segundo dictado real: prefijo para el siguiente lunes + mandar, dos candidatos independientes; controles de complementos y variantes temporales.
+
+## Iteración 7 — Interpretación y captura accesible
+
+- [x] Evaluar documentación primaria de librerías gratuitas; decisión modular local documentada, sin instalar modelos/servicios.
+- [x] Separar normalización/introducciones, segmentación con offsets y resolución por tarea; nuevos conectores y ámbitos temporales.
+- [x] Caso así como también, corpus de 33 casos de 1–4 tareas y controles de objetos/finalidad/citas, negaciones/correcciones y horas independientes.
+- [x] Avisar sobre cantidad declarada distinta; agregar faltantes manuales en revisión sin permitir títulos vacíos.
+- [x] Desktop sticky y móvil + flotante con captura inferior; borrador único, teclado/foco y reduced-motion.
+- [x] QA con Dashboard real, 36 filas ficticias, escritorio y viewport 390x844; sin escrituras ni micrófono. Fixture retirada.
+- [ ] Aceptar en Android real con teclado virtual y micrófono, 2–4 tareas y fallos de red; matriz HTTP de dos cuentas.
+- [ ] Ampliar corpus y medir precisión de candidatos/campos frente a alternativas antes de introducir nueva librería o servicio.
+
+- [x] Reproducir y corregir dictado de tres acciones sin conjunción entre las dos primeras; conservar cadenas de infinitivos y marcar corte inferido.
+- [x] Horas aproximadas conservadas en timing JSON y etiquetas de revisión/lista; validación y lectura PostgreSQL probadas con rollback.
+- [ ] Repetir dictado Carlos/Ulises/despensa con voz real en localhost y confirmar tres candidatos, 15:00/19:00 aprox. y despensa sin hora. Revisar diálogo tras recarga; QA interactiva de este ajuste no confirmada.
+
+## Decisión vigente — Dictado beta (2026-12-05)
+
+- [x] Mini badge Beta junto al micrófono y explicación de que se sigue mejorando la interpretación de pendientes.
+- [x] Documento compacto CONTINUAR_CHAT.txt para continuar en otro chat.
+- POSPUESTO por el usuario: más mejoras del motor; sin integración de IA local o remota. La evaluación previa no autoriza implementarla.
+- LIMITACIÓN ABIERTA: tres tareas con «hoy a las 9 de la noche ... a finales de mes alrededor del 30 de diciembre tengo que generar una factura ... y para mañana actualizar web» aún mezclan las dos primeras. No prometer comprensión general.
+
+## Etapa core/Android solicitada 2026-12-05
+- [x] Bloque 1: repositorio/modelo revisados, infraestructura y costos documentados en docs/CORE_ANDROID.md.
+- [ ] Bloques 2–6: motor, push, recurrencia/seguimiento, PWA, aceptación. Configuración externa pendiente por instrucción del usuario.

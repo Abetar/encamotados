@@ -12,7 +12,7 @@ export type Interpretation = {
     recurrence: 'monthly' | 'weekly' | 'daily' | 'unspecified' | null;
     recurrenceDay: number | null;
     waiting: boolean; commitment: boolean; followUp: boolean;
-    contexts: string[]; time: string | null; timeRelation: 'at' | 'before' | null; timeAmbiguous: boolean;
+    contexts: string[]; time: string | null; timeRelation: 'at' | 'before' | null; timeAmbiguous: boolean; timeApproximate?: boolean;
   };
 };
 
@@ -30,7 +30,7 @@ export function interpretTask(title: string, timezone: string, now = new Date())
   if (dates.uncertain) hints.push('La referencia de fecha no es exacta. Se conserva en el texto sin programarla.');
   const clock = detectTime(text);
   if (clock.ambiguous) hints.push('Horario detectado sin una hora inequívoca: indica am/pm, mañana/tarde/noche o formato de 24 horas. Se conserva el texto sin programar avisos.');
-  else if (clock.time) hints.push(`${clock.relation === 'before' ? 'Antes de las' : 'Hora'} ${clock.time} detectada; permanece en el título. No se enviará una notificación.`);
+  else if (clock.time) hints.push(`${clock.relation === 'before' ? 'Antes de las' : 'Hora'} ${clock.time}${clock.approximate ? ' aproximada' : ''} detectada; permanece en el título. No se enviará una notificación.`);
   const waiting = /\b(esperar|esperando|en espera|pendiente de respuesta)\b/.test(text);
   const commitment = /\b(prometio|prometi|se comprometio|quedo en|me debe)\b/.test(text);
   const followUp = /\b(preguntarle|dar seguimiento|seguir con|recordarle|consultar con)\b/.test(text);
@@ -45,6 +45,6 @@ export function interpretTask(title: string, timezone: string, now = new Date())
     date: dates.value ? { field: due ? 'dueOn' : 'plannedOn', value: dates.value, label: dates.reference ?? dates.value } : null,
     priority,
     hints,
-    signals: { recurrence, recurrenceDay: recurringDay, waiting, commitment, followUp, contexts: contexts.filter(([pattern]) => pattern.test(text)).map(([, value]) => value), time: clock.time, timeRelation: clock.relation, timeAmbiguous: clock.ambiguous },
+    signals: { recurrence, recurrenceDay: recurringDay, waiting, commitment, followUp, contexts: contexts.filter(([pattern]) => pattern.test(text)).map(([, value]) => value), time: clock.time, timeRelation: clock.relation, timeAmbiguous: clock.ambiguous, timeApproximate: Boolean(clock.approximate) },
   };
 }

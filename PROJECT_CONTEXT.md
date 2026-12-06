@@ -2,7 +2,7 @@
 
 ## Información general y estado actual
 
-Actualizado: 2026-12-04, America/Mexico_City. Fase 1, iteración 6: captura conversacional, dictado y horarios persistidos. Directorio: `C:\Users\alexi\Desktop\Projects\Web_pages\encamotados`.
+Actualizado: 2026-12-05, America/Mexico_City. Fase 1, iteración 7: segmentación conversacional y captura accesible al recorrer pendientes. Directorio: `C:\Users\alexi\Desktop\Projects\Web_pages\encamotados`.
 
 Objetivo: reducir la carga mental y cerrar asuntos personales/laborales. «Porque la vida no se organiza en sprints». Público inicial mexicano: profesionistas, freelancers, emprendedores, familias, parejas, estudiantes y pequeños equipos. Identidad cálida y ligera; no gestor Agile ni competencia de productividad.
 
@@ -10,7 +10,7 @@ Regla fundamental: el usuario escribe lo que tiene pendiente; la aplicación ayu
 
 Estrategia vigente: web completa optimizada para móvil; Android será el único destino móvil futuro, reutilizando web, autenticación, datos y negocio mediante empaquetado por evaluar. No desarrollar iOS nativo. No implementar TWA/Bubblewrap/PWABuilder, cobros o integraciones comerciales todavía.
 
-Avances confirmados por el usuario al iniciar esta iteración: repositorio Git y GitHub, despliegue funcional Vercel, Google OAuth funcional en producción y Neon. Último commit observado `6e58079`; el estado se revisa con `git --work-tree=<directorio> status --short` porque Git sin work-tree explícito dio error en este entorno. No se cambió configuración Git. No se consultaron tokens, remotos con credenciales ni producción para reconfirmar el reporte del usuario. Esta iteración NO se publicó ni hizo commit/push.
+Avances confirmados por el usuario al iniciar esta iteración: repositorio Git y GitHub, despliegue funcional Vercel, Google OAuth funcional en producción y Neon. Último commit observado `663feea`; el estado se revisa con `git --work-tree=<directorio> status --short` porque Git sin work-tree explícito dio error en este entorno. No se cambió configuración Git. No se consultaron tokens, remotos con credenciales ni producción para reconfirmar el reporte del usuario. Esta iteración NO se publicó ni hizo commit/push.
 
 ## Funcionalidades y límites
 
@@ -76,7 +76,7 @@ Mutaciones propias: Origin exacto contra NEXTAUTH_URL, sesión, 60 operaciones/m
 
 ## Módulos y sistema de diseño
 
-Dashboard conserva captura principal de un campo, chips de vista y filas redondeadas. TaskActions usa disclosure accesible en el icono de categoría, sin gestos exclusivos; teclado, clic y toque. Editor conserva datos al plegar campos: inputs siguen montados y FormData incluye sus valores. Eliminación requiere confirmación; no se implementó undo transitorio por falta de concurrencia/versionado. Reabrir está disponible en Resueltos.
+Dashboard conserva captura de un campo, chips de vista y filas redondeadas. Iteración 7: captura sticky en desktop; en móvil se abre desde + flotante en un diálogo inferior, sin input permanente arriba. Un solo formulario permanece montado y conserva borrador entre cierres y breakpoints. TaskActions usa disclosure accesible en el icono de categoría, sin gestos exclusivos; teclado, clic y toque. Editor conserva datos al plegar campos: inputs siguen montados y FormData incluye sus valores. Eliminación requiere confirmación; no se implementó undo transitorio por falta de concurrencia/versionado. Reabrir está disponible en Resueltos.
 
 PillSelect: combobox/listbox propio, flechas/Home/End/Enter/Espacio/búsqueda por teclado/Escape/clic exterior y input oculto para FormData. Controles importantes de44–48px, foco visible y reduced-motion. Diálogo nativo modal centrado con márgenes auto, límites de viewport y scroll; foco directo en fecha planeada al elegir Cambiar fecha. Se conserva claro/oscuro.
 
@@ -172,19 +172,70 @@ Resultado probado con reloj fijo 2026-12-04: Facturarle a glassmore → Finanzas
 
 Validación: build Webpack/TypeScript y diff --check aprobados; 151 pruebas aprobadas y una integración opt-in omitida; incluye la frase exacta, cuatro variantes temporales y controles para no dividir pan y leche ni complementos para enviar/preparar. Pendiente aceptación con dictado real tras recargar; motor continúa siendo de reglas, sin promesa de comprensión universal.
 
+## Iteración 7 — Motor por etapas y captura responsive
+
+Solicitud: mejorar comprensión del dictado para varias tareas, evaluar alternativas gratuitas sin limitarse a un diccionario, mantener captura accesible en scroll desktop y reemplazar input superior móvil por botón flotante. Sin nuevas dependencias, migraciones, APIs externas, modelos ni costos. El reconocimiento de audio sigue siendo SpeechRecognition del navegador; esta iteración mejora interpretación del texto obtenido, no reemplaza su reconocimiento acústico.
+
+Arquitectura vigente: capture-engine.ts unifica texto/voz; spanish.ts contiene normalización, introducciones de acción, morfología de infinitivos y limpieza temporal; segmentation.ts propone cortes por discurso/puntuación y los confirma por acción independiente; conversation.ts resuelve campos de cada cláusula y arma candidatos. dates/times/index conservan cálculo temporal por zona, categoría/prioridad y ambigüedades. Segmentación devuelve start/end del texto fuente y grupos de contexto solo en memoria, nunca persistidos. No se registra texto ni audio.
+
+Conectores soportados composicionalmente: y, y también, así como [también], además [de eso], aparte [de eso], de paso, por otro lado, otra cosa [es], por último, finalmente, luego, pero, puntuación y enumeraciones. Introducciones incluyen necesito, tengo que, me toca, me urge, me hace falta, tengo pendiente, hay que, debo, quiero, voy a y no se me olvide/pase. No basta encontrar una palabra de diccionario: se comprueba que el prefijo corresponda a introducción/contexto temporal y que haya acción después. Infinitivos en posiciones claras pueden reconocerse fuera del catálogo. Objetos, destinatarios, finalidad, comillas y paréntesis se protegen de cortes indebidos.
+
+Alcance temporal: solo una lista coordinada comparte su día inicial; un nuevo prefijo temporal cambia ámbito, conectores independientes lo reinician. Horas, relación de vencimiento y condiciones no se heredan al siguiente pendiente. Fecha vaga o recurrencia propia impide heredar día de la lista. Condiciones y correcciones se mantienen junto a su acción, negaciones claras se excluyen. Cuenta declarada (p. ej. tengo cuatro pendientes) que no coincide produce aviso, sin inventar tareas. CaptureReview permite agregar un candidato manual, editarlo/descartarlo y no deja guardar títulos vacíos; mantiene máximo 20. La confirmación de todo dictado/múltiple y guardado atómico/idempotente no cambian.
+
+Caso pendiente resuelto: «el día de hoy a más tardar a las 7 necesito cobrarle a mi proveedor así como también el día de mañana necesito facturarle a glassmore» produce dos tareas; cobro con límite hoy y 7 ambiguo; facturación mañana sin heredar hora ni límite. El original sigue visible en revisión. Corpus nuevo de 33 casos incluye conversaciones de 1–4 acciones, variantes de conectores, verbos nuevos, negaciones/condiciones/correcciones, contexto temporal, citas, finalidad y cantidad declarada; se conservan regresiones previas. No equivale a comprensión universal: lenguaje implícito, tiempos verbales fuera de reglas, condicionales complejas, errores de transcripción y referencias ambiguas pueden requerir corrección. El banco no mide precisión de habla real ni garantiza todos los modismos mexicanos.
+
+Evaluación de alternativas (documentación primaria consultada 2026-12-05):
+- NLP.js ofrece tokenización/stemming español y extracción de entidades, pero no un segmentador de pendientes personales listo para usar. Stemming no distingue por sí solo objeto coordinado de nueva acción. Se difiere añadirlo hasta demostrar mejora en el corpus. Fuente: https://github.com/axa-group/nlp.js/blob/master/docs/v4/language-support.md .
+- Chrono se especializa en fechas y declara español parcial. No resuelve separación de tareas; reemplazar cálculo actual puede cambiar reglas de días civiles/ambigüedad. No se instala en esta iteración. Fuente: https://github.com/wanasit/chrono .
+- spaCy dispone de pipelines españoles de sintaxis/entidades entrenados sobre noticias. Es una posible alternativa de análisis, pero añade modelo/runtime Python y requiere evaluación de voz coloquial e infraestructura. No se introduce servicio/modelo en esta web. Fuente: https://spacy.io/models/es .
+Decisión: pipeline local modular de reglas de cláusulas, banco de regresiones y revisión explícita. La evaluación anterior es de capacidades documentadas; no se ejecutaron benchmarks de esas librerías. Si crece el corpus, comparar un adaptador alternativo sobre el mismo contrato/casos antes de cambiar producción.
+
+Captura responsive: CaptureSurface mantiene un único formulario y micrófono. Desktop (>600px): dock sticky a 12px del borde durante scroll, preservando el flujo de la lista. Móvil (<=600px): botón + fijo con safe-area y zona de toque 60px, diálogo nativo inferior con foco en textarea y Escape/cierre conservando texto; al cerrar devuelve foco al +. Fondo inerte y scroll de página bloqueado mientras abre; máximo alto limitado y scroll propio. Dictado activo no se oculta al cambiar breakpoint, ni se permite cerrar la captura mientras escucha. Confirmar candidatos cambia a revisión; volver al texto reabre captura; fallos muestran error dentro del diálogo. Animaciones cortas con reduced-motion y tema existente.
+
+QA local con Dashboard real y 36 pendientes ficticios en fixture temporal, eliminada tras verificar: desktop captura visible al final de lista; viewport 390x844 botón +, apertura inferior, conservación de borrador tras cerrar/reabrir y cambiar breakpoint, Escape/foco, revisión de cuatro candidatos con horarios separados, agregar faltante y bloqueo de guardar vacío. No se confirmó ningún guardado ni se accedió al micrófono. El servidor propio de QA fue detenido. Android físico/teclado virtual, micrófono real y HTTP autenticado quedan pendientes; no confundir viewport con dispositivo.
+
+Verificación de cierre de iteración 7: 184 pruebas aprobadas y una integración PostgreSQL opt-in omitida (sin cambios de persistencia). Build Webpack con TypeScript aprobado, sin ruta QA. Revisión visual de desktop/móvil descrita arriba; diff --check corregido y aprobado. No se repitieron pruebas DB porque no cambiaron modelo/API/persistencia.
+
+## Ajuste 2026-12-05 — Acciones consecutivas y horas aproximadas
+
+Reporte real: «tengo tres pendientes el primero cobrarle a Carlos botello para alrededor de las 3 de la tarde del día de hoy mandarle facturar a Ulises alrededor de las 7 de la tarde de mañana así como también hacer la despensa para hoy». Se reprodujo el fallo de dos candidatos antes de modificar reglas. Ahora produce tres: cobro hoy a las 15:00 aprox.; mandarle facturar a Ulises mañana a las 19:00 aprox.; despensa hoy sin hora. Se conserva exactamente la cadena mandarle facturar, sin decidir a quién se factura ni inventar otro significado.
+
+Segmentación tiene segunda pasada conservadora para conjunciones omitidas: exige acción previa con objeto, cierre temporal completo, nueva cabeza de acción y evidencia temporal del tramo siguiente. No divide automáticamente delegaciones (pedir/mandar/solicitar/ayudar…) ni cadenas inmediatas de infinitivos, finalidad, comillas o paréntesis. Un corte inferido genera aviso de confirmación en ese candidato. No usa la cantidad declarada para inventar cortes: si no hay evidencia suficiente, conserva texto y avisa del conteo distinto. Sin contexto temporal suficiente aún puede requerir separación manual; no es comprensión general del lenguaje.
+
+Horarios: times.ts centraliza spans de reloj para detección y limpieza, con alrededor de, cerca de, aproximadamente a, como a y más o menos a. Se reconoce periodo mañana/tarde/noche sin inventarlo; alrededor de las 7 sin periodo sigue ambiguo y conserva expresión. removeClockExpressions y limpieza de del día de/para eliminan conectores completos sin dejar residuos en títulos. Mediodía se trata como un solo reloj. Múltiples horas se conservan sin elegir una silenciosamente.
+
+Persistencia: Task.timing JSON validado agrega dueTimeApproximate/plannedTimeApproximate boolean opcionales, sin migración. InferredTiming y candidatos conservan precisión; formatTaskTime muestra aprox. en revisión y lista. Editor/revisión permiten fijar explícitamente una hora como exacta. Datos históricos sin flags siguen exactos como antes; no se reinterpretan. El contrato reminderIntent UNSCHEDULED informa approximate, sin activar notificaciones ni recurrencias.
+
+Pruebas: tests/consecutive-capture.test.ts agrega 19 casos con frase exacta, tres acciones sin conectores, controles de delegación/finalidad/citas, cinco aproximaciones, ambigüedad am/pm, limpieza, formato y validación. Suite normal: 203 aprobadas y una integración opt-in omitida. test:batch-postgres ejecutado aparte y aprobado contra Neon con rollback: flags aproximados de límite/planeada sobreviven a creación/lectura, con las garantías de lote/reintento/aislamiento previas. Ningún dato de prueba queda persistido.
+
+Cierre técnico: build Webpack/TypeScript final y diff --check aprobados; sin ruta QA en compilación. Se retiró su archivo de tipos dev residual. La aproximación también se conserva cuando se aclara am/pm en revisión.
+
+QA temporal: se comprobó que HTML/DOM del ejemplo trae tres candidatos y etiquetas aprox.; su diálogo no llegó a activarse en la sesión de navegador, así que la interacción visual NO se marca validada. Fixture retirada; no se usó micrófono, no se guardaron tareas por navegador ni se detuvo el servidor del usuario. Reprobar en localhost tras recargar y contrastar con texto original. No confundir pruebas de parser/persistencia con aceptación de voz real.
+
+## Decisión vigente 2026-12-05 — Dictado beta, sin IA
+
+El usuario decidió conservar el motor actual y no incorporar IA: nada de LLM, Ollama, Qwen, Gemma, APIs de IA ni modelos locales para interpretación salvo nueva instrucción. Se detienen nuevas ampliaciones del motor por ahora. DictationButton muestra mini etiqueta Beta junto al micrófono y nota: «Interpretación de pendientes en beta. Seguimos mejorándola.» Se refiere a extracción/semántica, no a calidad de transcripción. La revisión obligatoria de dictados y corrección manual siguen disponibles. SpeechRecognition del navegador puede usar servicio remoto; no afirmar voz 100% local ni quitar el aviso existente.
+
+Caso pendiente NO resuelto: dictado de tres tareas con cobro hoy a las 21:00, facturación alrededor del 30 de diciembre y actualización web mañana; el motor une cobro/facturación y marca las fechas ambiguas. Las pruebas cubren casos conocidos; 203 aprobadas no equivalen a precisión universal. Conservar esta limitación como beta, sin seguir prometiendo que otra regla resuelve lenguaje general.
+
+CONTINUAR_CHAT.txt es el resumen autocontenido para pegar/adjuntar en otro chat, sin secretos. Antes de trabajar, leerlo y consultar este contexto/ROADMAP solo en lo relevante. No iniciar trabajo pendiente automáticamente si el usuario no lo solicita. No hubo cambios del motor, DB ni dependencias en el ajuste de etiqueta.
+
 ## HANDOFF — CONTINUACIÓN DEL PROYECTO
 
-Último ajuste: segundo dictado real de glassmore/cotización reproducido y corregido mediante introducción de acción compartida. Repetir frase exacta; esperar dos candidatos con fechas independientes. Ver sección anterior y tests/conversation.test.ts.
+Estado vigente: dictado semántico BETA, sin IA por decisión explícita del usuario. Pausar ampliaciones del motor; mini badge y nota agregados. CONTINUAR_CHAT.txt permite retomar con pocos tokens. El caso de finales de mes sigue fallando; no marcarlo corregido.
 
-Último ajuste: caso real de facturación/proveedores corregido; repetir dictado enumerado y revisar ambos candidatos, su título y fecha. Consultar sección anterior y tests/conversation.test.ts antes de ampliar reglas.
+Último ajuste: tres tareas consecutivas del dictado Carlos/Ulises/despensa corregidas y precisión aproximada persistida. Ver sección anterior y tests/consecutive-capture.test.ts; falta aceptación visual/voz real del usuario.
 
-Desarrollo en iteración 6. Se cerró compilación pendiente de animaciones; se agregaron captura conversacional, revisión múltiple/voz, dictado navegador, horarios persistidos y guardado atómico idempotente. Mantener los módulos y esquema descritos arriba, junto con dashboard.tsx, task-dialog.tsx, capture-review.tsx, dictation-button.tsx y pruebas conversation/speech/batch/batch-postgres. No hay modelos/API de IA ni nuevos tipos activos.
+Desarrollo en iteración 7. Últimos cambios: spanish.ts y segmentation.ts extraídos como etapas reutilizables; límites de contexto y cuenta declarada en conversation.ts; corpus de 33 casos; CaptureSurface y CSS nuevos; Dashboard integra sticky/FAB; CaptureReview permite agregar faltantes. Ver secciones de iteraciones 6/7 para modelo timing y API batch. No hubo nuevas dependencias, cambios DB ni escrituras de prueba.
 
-Siguiente paso: aceptación en localhost con sesión real, dos cuentas y Chrome Android físico: permisos/denegación/sin soporte, detener/cancelar, correcciones y reintento ante fallo de red. Revisar ambigüedades lingüísticas reportadas antes de ampliar reglas. Recordatorios y recurrencia siguen incompletos como ejecución; diseñar scheduler/Push y resolver am/pm/DST antes de prometer avisos. Checklists y undo continúan pospuestos. No se hizo commit, push ni despliegue.
+Archivos para continuar: src/lib/interpretation/{spanish,segmentation,conversation,dates,times,index}.ts, src/lib/capture-engine.ts, tests/capture-corpus.test.ts y conversation.test.ts; src/components/{capture-surface,dashboard,capture-review,dictation-button}.tsx y src/app/capture-surface.css. Mantener autorización de API, idempotencia, revisión y originales en memoria; no reinterpretar históricos.
+
+Siguiente paso: aceptación con Chrome Android físico y teclado visible: abrir/cerrar + en scroll, dictar 2–4 acciones con conectores variados, corregir/discardar y reintentar fallo de red; validar también HTTP con dos cuentas. No ampliar el motor ni evaluar/integrar IA sin nueva solicitud; mantener la etiqueta Beta. Notificaciones/recurrencias siguen sin ejecutar, checklists/undo/paginación pendientes. Sin commit, push ni despliegue.
 
 ## Árbol de archivos propios
 
 ```text
+CONTINUAR_CHAT.txt
 AGENTS.md
 CHANGELOG.md
 next.config.ts
@@ -208,6 +259,7 @@ src\app\app\loading.tsx
 src\app\app\page.tsx
 src\app\app\preferencias\page.tsx
 src\app\capture-review.css
+src\app\capture-surface.css
 src\app\everyday.css
 src\app\globals.css
 src\app\layout.tsx
@@ -221,6 +273,7 @@ src\components\auth-buttons.tsx
 src\components\brand.tsx
 src\components\capture-review.tsx
 src\components\capture-suggestions.tsx
+src\components\capture-surface.tsx
 src\components\category-icon.tsx
 src\components\dashboard.tsx
 src\components\dictation-button.tsx
@@ -242,6 +295,8 @@ src\lib\http.ts
 src\lib\interpretation\conversation.ts
 src\lib\interpretation\dates.ts
 src\lib\interpretation\index.ts
+src\lib\interpretation\segmentation.ts
+src\lib\interpretation\spanish.ts
 src\lib\interpretation\times.ts
 src\lib\speech.ts
 src\lib\task-creation.ts
@@ -252,7 +307,9 @@ src\types\next-auth.d.ts
 tests\authorization.test.ts
 tests\batch-postgres.test.ts
 tests\batch.test.ts
+tests\capture-corpus.test.ts
 tests\categories.test.ts
+tests\consecutive-capture.test.ts
 tests\conversation.test.ts
 tests\interpretation.test.ts
 tests\postgres-smoke.mjs
@@ -268,10 +325,5 @@ vitest.config.ts
 
 
 
-Validación del ajuste de diagnóstico de dictado: TypeScript y build Webpack aprobados. Causa posteriormente confirmada por error Permissions policy violation reportado por el usuario; encabezado corregido en next.config.ts. No se pidió ni cambió permiso de micrófono automáticamente.
 
-
-
-
-
-
+Estado de la nueva etapa: bloque 1 completo; decisiones de infraestructura en docs/CORE_ANDROID.md. La nueva solicitud autoriza recordatorios, Web Push, recurrencias, seguimiento y PWA; mantiene congelado el parser. Configuración del ejecutor/URL pendiente por instrucción del usuario.

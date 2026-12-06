@@ -1,0 +1,21 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+const fake = vi.hoisted(() => ({ session: vi.fn(), authorize: vi.fn(), delivery: vi.fn(), revoke: vi.fn(), tick: vi.fn() }));
+vi.mock('../src/lib/auth', () => ({ getSession: fake.session }));
+vi.mock('../src/lib/http', () => ({ authorizeMutation: fake.authorize, readBody: (request: Request) => request.json() }));
+vi.mock('../src/lib/db', () => ({ db: { pushDelivery: { findFirst: fake.delivery }, pushSubscription: { deleteMany: fake.revoke } } }));
+vi.mock('../src/lib/reminder-worker', () => ({ runReminderTick: fake.tick }));
+import { GET as message } from '../src/app/api/push/message/route';
+import { DELETE as revoke } from '../src/app/api/push/subscriptions/route';
+import { GET as internal } from '../src/app/api/internal/reminders/route';
+beforeEach(() => { vi.clearAllMocks(); fake.session.mockResolvedValue({ user: { id: 'owner-a' } }); fake.authorize.mockResolvedValue({ userId: 'owner-a' }); vi.unstubAllEnvs(); });
+it('no busca mensajes sin sesión', async () => { fake.session.mockResolvedValue(null); expect((await message(new Request('https://app.example/api/push/message?token=x'))).status).toBe(404); expect(fake.delivery).not.toHaveBeenCalled(); });
+it('busca recibos exclusivamente por la cuenta actual', async () => { fake.delivery.mockResolvedValue(null); expect((await message(new Request('https://app.example/api/push/message?token=x'))).status).toBe(404); expect(fake.delivery.mock.calls[0][0].where).toEqual({ token: 'x', ownerId: 'owner-a' }); });
+it.each(['DONE', 'OPEN'])('descarta mensajes cancelados o de versión antigua (%s)', async status => { fake.delivery.mockResolvedValue({ version: 1, reminder: { version: 2, task: { status }, state: 'CANCELLED' } }); expect((await message(new Request('https://app.example/api/push/message?token=x'))).status).toBe(404); });
+it('oculta contenido y no cachea mensajes privados', async () => {
+  fake.delivery.mockResolvedValue({ version: 2, reminder: { id: 'r', version: 2, taskId: 't', kind: 'FOLLOW_UP', task: { status: 'OPEN', title: 'PRIVADO' }, state: 'PROCESSING', dueAt: new Date(Date.now() - 1000), owner: { reminderPreferences: null } } });
+  const response = await message(new Request('https://app.example/api/push/message?token=x'));
+  expect(response.headers.get('cache-control')).toBe('no-store'); const data = await response.json(); expect(data.title).toBe('Encamotados'); expect(data.url).toBe('/app?task=t&followup=1'); expect(JSON.stringify(data)).not.toContain('PRIVADO');
+});
+it('revocar un id ajeno jamás quita la condición de propietario', async () => { const response = await revoke(new Request('https://app.example/api/push/subscriptions', { method: 'DELETE', body: JSON.stringify({ id: 'other-device' }) })); expect(response.status).toBe(200); expect(fake.revoke).toHaveBeenCalledWith({ where: { ownerId: 'owner-a', id: 'other-device' } }); });
+it('el endpoint interno cerrado no ejecuta el motor', async () => { vi.stubEnv('CRON_SECRET', 's'.repeat(40)); expect((await internal(new Request('https://app.example/api/internal/reminders'))).status).toBe(401); expect(fake.tick).not.toHaveBeenCalled(); });
+it('con secreto válido exige configuración y no activa infraestructura', async () => { vi.stubEnv('CRON_SECRET', 's'.repeat(40)); vi.stubEnv('REMINDER_RUNNER_ENABLED', 'false'); expect((await internal(new Request('https://app.example/api/internal/reminders', { headers: { authorization: `Bearer ${'s'.repeat(40)}` } }))).status).toBe(503); expect(fake.tick).not.toHaveBeenCalled(); });

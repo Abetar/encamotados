@@ -1,0 +1,6 @@
+.check-option { display:flex; align-items:center; gap:10px; padding:8px 0; font-size:.95rem; }
+.check-option input[type=checkbox] { width:20px; height:20px; min-height:20px; flex-shrink:0; margin:0; accent-color:var(--purple); }
+.pwa-tools { position:fixed; bottom:12px; left:12px; z-index:35; max-width:min(320px,calc(100vw - 105px)); border:1px solid var(--line); border-radius:16px; padding:8px 12px; background:var(--bg); color:var(--ink); box-shadow:var(--shadow); font-size:.85rem; display:flex; gap:8px; align-items:center; }
+.pwa-tools button { border:0; color:var(--purple); background:transparent; padding:6px; min-height:36px; }
+.schedule-summary { color:var(--muted); font-size:.8rem; }
+.reminder-setup-note { font-size:.85rem; color:var(--muted); margin:8px 0 14px; }
