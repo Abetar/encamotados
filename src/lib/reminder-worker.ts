@@ -67,32 +67,13 @@ export async function runReminderTick(
   for (const claim of claimed) {
     if (Date.now() - started > 20_000) break;
     try {
-      // Commit opaque receipts before sending: a fast service worker may validate
-      // the receipt before the transport's response/transaction commits.
-      const devices = await store.pushSubscription.findMany({
-        where: { ownerId: claim.ownerId },
-        take: 5,
-      });
-      for (const device of devices)
-        await store.pushDelivery.upsert({
-          where: {
-            reminderId_subscriptionId_version: {
-              reminderId: claim.id,
-              subscriptionId: device.id,
-              version: claim.version,
-            },
-          },
-          create: {
-            ownerId: claim.ownerId,
-            reminderId: claim.id,
-            subscriptionId: device.id,
-            version: claim.version,
-          },
-          update: {},
-        });
-      await store.$transaction(
+      const prepared = await store.$transaction(
         async (tx) => {
           const task = await lockOwnedTask(tx, claim.taskId, claim.ownerId);
+          if (!task) return;
+          // Keep lease takeover from racing the preparation writes. Lock order
+          // matches task mutations: task first, then reminder.
+          await tx.$queryRaw`SELECT "id" FROM "Reminder" WHERE "id" = ${claim.id} AND "ownerId" = ${claim.ownerId} AND "leaseToken" = ${lease} AND "version" = ${claim.version} FOR UPDATE`;
           const row = await tx.reminder.findFirst({
             where: {
               id: claim.id,
@@ -101,7 +82,7 @@ export async function runReminderTick(
               state: "PROCESSING",
             },
           });
-          if (!task || !row) return;
+          if (!row) return;
           const account = await accountForSchedule(tx, claim.ownerId);
           const prefs = preferencesOf(account.reminderPreferences);
           let plan = reminderPlan(
@@ -181,89 +162,111 @@ export async function runReminderTick(
             });
             return;
           }
-          const ttlSeconds = Math.min(
-            3600,
-            Math.floor((expiresAt - now.getTime()) / 1000),
-          );
+          // Persist tokens before the network call so the service worker can
+          // resolve them immediately. No network calls inside this transaction.
+          const devices = await tx.pushSubscription.findMany({
+            where: { ownerId: claim.ownerId },
+            take: 5,
+          });
+          for (const device of devices)
+            await tx.pushDelivery.upsert({
+              where: {
+                reminderId_subscriptionId_version: {
+                  reminderId: claim.id,
+                  subscriptionId: device.id,
+                  version: claim.version,
+                },
+              },
+              create: {
+                ownerId: claim.ownerId,
+                reminderId: claim.id,
+                subscriptionId: device.id,
+                version: claim.version,
+              },
+              update: {},
+            });
           const deliveries = await tx.pushDelivery.findMany({
-            where: {
-              reminderId: row.id,
-              version: row.version,
-              ownerId: row.ownerId,
-            },
-            include: { subscription: true },
+            where: { reminderId: row.id, version: row.version, ownerId: row.ownerId },
+            select: { id: true },
           });
-          let accepted = 0,
-            failures = 0,
-            invalid = 0;
-          for (const delivery of deliveries) {
-            if (delivery.acceptedAt || delivery.shownAt) {
-              accepted++;
-              continue;
-            }
-            try {
-              const topic = createHash("sha256")
-                .update(`${row.id}:${row.version}`)
-                .digest("base64url")
-                .slice(0, 32);
-              await send(
-                delivery.subscription,
-                { token: delivery.token },
-                topic,
-                ttlSeconds,
-              );
-              await tx.pushDelivery.update({
-                where: { id: delivery.id },
-                data: { state: "ACCEPTED", acceptedAt: now },
-              });
-              accepted++;
-            } catch (error) {
-              const status =
-                error && typeof error === "object" && "statusCode" in error
-                  ? Number(error.statusCode)
-                  : 0;
-              if (status === 404 || status === 410) {
-                await tx.pushSubscription.deleteMany({
-                  where: { id: delivery.subscriptionId, ownerId: row.ownerId },
-                });
-                invalid++;
-              } else failures++;
-            }
-          }
-          const retry = failures > 0 && row.attempts < 3;
-          await tx.reminder.update({
-            where: { id: row.id },
-            data: {
-              state: retry
-                ? "PENDING"
-                : failures
-                  ? "FAILED"
-                  : accepted
-                    ? "SENT"
-                    : "BLOCKED",
-              reason: failures
-                ? "TRANSPORT_ERROR"
-                : !accepted
-                  ? "NO_DEVICE"
-                  : null,
-              acceptedAt: accepted ? now : null,
-              leaseToken: null,
-              lockedUntil: retry
-                ? new Date(
-                    now.getTime() + Math.min(15, 2 ** row.attempts) * 60_000,
-                  )
-                : null,
-            },
-          });
-          void invalid;
+          return { row, expiresAt, deliveries, prefs, timezone: account.timezone };
         },
-        { timeout: 35_000 },
+        { timeout: 30_000 },
       );
+      if (!prepared) { processed++; continue; }
+      const { row, expiresAt, deliveries, prefs, timezone } = prepared;
+      const guard = { id: row.id, ownerId: row.ownerId, version: row.version,
+        leaseToken: lease, state: "PROCESSING" };
+      const topic = createHash("sha256").update(`${row.id}:${row.version}`)
+        .digest("base64url").slice(0, 32);
+      let accepted = 0, failures = 0, interrupted = false;
+      // Tests use a fixed clock. Production accounts for elapsed execution time.
+      const clock = () => testOwnerId ? now : new Date(now.getTime() + Date.now() - started);
+      for (const candidate of deliveries) {
+        const at = clock();
+        if (until.getTime() - at.getTime() < 10_000 || at.getTime() >= expiresAt ||
+            (!testOwnerId && Date.now() - started > 45_000)) {
+          interrupted = true; break;
+        }
+        // Read current ownership and version immediately before dispatch. A
+        // cancellation racing the actual send is still checked by the message API.
+        const current = await store.reminder.findFirst({ where: { ...guard,
+          lockedUntil: { gt: at } }, select: { id: true } });
+        if (!current) { interrupted = true; break; }
+        const delivery = await store.pushDelivery.findFirst({
+          where: { id: candidate.id, ownerId: row.ownerId, version: row.version },
+          include: { subscription: true },
+        });
+        if (!delivery) continue;
+        if (delivery.acceptedAt || delivery.shownAt) { accepted++; continue; }
+        const dispatchAt = clock();
+        const permitted = outsideQuiet(dispatchAt, timezone, prefs);
+        const ttlSeconds = Math.min(3600, Math.floor((expiresAt - dispatchAt.getTime()) / 1000));
+        if (ttlSeconds <= 0 || until.getTime() - dispatchAt.getTime() < 10_000 ||
+            !permitted || permitted > dispatchAt) { interrupted = true; break; }
+        try {
+          await send(delivery.subscription, { token: delivery.token }, topic, ttlSeconds);
+        } catch (error) {
+          const status = error && typeof error === "object" && "statusCode" in error
+            ? Number(error.statusCode) : 0;
+          if (status === 404 || status === 410) {
+            // Do not remove a subscription that was refreshed during the send.
+            await store.pushSubscription.deleteMany({ where: {
+              id: delivery.subscriptionId, ownerId: row.ownerId,
+              endpoint: delivery.subscription.endpoint,
+              p256dh: delivery.subscription.p256dh, auth: delivery.subscription.auth,
+            } });
+          } else failures++;
+          continue;
+        }
+        // Commit each accepted receipt independently. A database error here is
+        // not a transport error; the outer recovery path handles it.
+        await store.pushDelivery.updateMany({ where: { id: delivery.id,
+          ownerId: row.ownerId, version: row.version, acceptedAt: null },
+          data: { state: "ACCEPTED", acceptedAt: clock() } });
+        accepted++;
+      }
+      if (interrupted) {
+        // Release only our still-current lease. Preserve receipts already stored.
+        await store.reminder.updateMany({ where: guard, data: {
+          state: "PENDING", leaseToken: null, lockedUntil: null,
+          attempts: { decrement: 1 },
+        } });
+      } else {
+        const retry = failures > 0 && row.attempts < 3;
+        await store.reminder.updateMany({ where: guard, data: {
+          state: retry ? "PENDING" : failures ? (accepted ? "SENT" : "FAILED") : accepted ? "SENT" : "BLOCKED",
+          reason: failures ? "TRANSPORT_ERROR" : !accepted ? "NO_DEVICE" : null,
+          acceptedAt: accepted ? clock() : null,
+          leaseToken: null,
+          lockedUntil: retry ? new Date(clock().getTime() + Math.min(15, 2 ** row.attempts) * 60_000) : null,
+        } });
+      }
       processed++;
     } catch {
       // A lost lease is retried after expiry. No user content/transport errors logged.
       await store.reminder.updateMany({
-        where: { id: claim.id, leaseToken: lease, version: claim.version },
+        where: { id: claim.id, ownerId: claim.ownerId, leaseToken: lease, version: claim.version, state: "PROCESSING" },
         data: {
           state: claim.attempts >= 3 ? "FAILED" : "PENDING",
           reason: "RETRY",

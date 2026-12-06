@@ -830,3 +830,60 @@ it.runIf(process.env.RUN_DATABASE_TESTS === "1")(
   },
   160_000,
 );
+
+
+it.runIf(process.env.RUN_DATABASE_TESTS === "1")(
+  "PostgreSQL: recibos independientes, reintento parcial y cancelación durante transporte",
+  async () => {
+    const now = new Date("2027-02-10T18:00:00Z");
+    const due = new Date(now.getTime() + 60_000);
+    const at = new Date(due.getTime() + 1000);
+    let ownerId: string | undefined;
+    try {
+      const owner = await db.user.create({ data: {
+        reminderPreferences: { ...preferencesOf(null), quietEnabled: false },
+      } });
+      ownerId = owner.id;
+      const create = (title: string, when: Date, created: Date) => db.$transaction(tx =>
+        createManagedTask(tx, owner.id, taskInput.parse({ title,
+          reminder: { mode: "AT", at: when.toISOString() },
+        }), undefined, created), { timeout: 30_000 });
+      const task = await create("QA entrega parcial", due, now);
+      for (const suffix of ["a", "b"]) {
+        await db.pushSubscription.create({ data: {
+          ownerId: owner.id,
+          endpoint: `https://fcm.googleapis.com/fcm/send/${owner.id}-${suffix}`,
+          p256dh: "A".repeat(87), auth: "B".repeat(22),
+        } });
+      }
+      const send = vi.fn().mockResolvedValueOnce({}).mockRejectedValueOnce({ statusCode: 503 }).mockResolvedValue({});
+      await runReminderTick(db, send, at, owner.id);
+      const row = await db.reminder.findFirstOrThrow({ where: { taskId: task.id } });
+      expect(row.state).toBe("PENDING");
+      expect(send).toHaveBeenCalledTimes(2);
+      const receipts = await db.pushDelivery.findMany({ where: { reminderId: row.id } });
+      expect(receipts.filter(r => r.acceptedAt)).toHaveLength(1);
+      await runReminderTick(db, send, new Date(at.getTime() + 3 * 60_000), owner.id);
+      expect(send).toHaveBeenCalledTimes(3);
+      expect(send.mock.calls[2][0].endpoint).toBe(send.mock.calls[1][0].endpoint);
+      expect((await db.reminder.findUniqueOrThrow({ where: { id: row.id } })).state).toBe("SENT");
+
+      const later = new Date(at.getTime() + 10 * 60_000);
+      const cancelled = await create("QA cancelación en vuelo", later, at);
+      const cancelSend = vi.fn(async () => {
+        // A separate real transaction must be able to lock and complete the
+        // same task while the transport callback is still running.
+        await db.$transaction(tx => updateManagedTask(tx, cancelled.id, owner.id,
+          { status: "DONE" }, later), { timeout: 10_000, maxWait: 5_000 });
+        return {} as Awaited<ReturnType<typeof import("../src/lib/push-server").sendWebPush>>;
+      });
+      await runReminderTick(db, cancelSend, new Date(later.getTime() + 1000), owner.id);
+      expect(cancelSend).toHaveBeenCalledTimes(1);
+      expect((await db.task.findUniqueOrThrow({ where: { id: cancelled.id } })).status).toBe("DONE");
+      expect((await db.reminder.findFirstOrThrow({ where: { taskId: cancelled.id } })).state).toBe("CANCELLED");
+    } finally {
+      if (ownerId) await db.user.deleteMany({ where: { id: ownerId } });
+    }
+  },
+  120_000,
+);
