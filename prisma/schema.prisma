@@ -129,12 +129,14 @@ model Recurrence {
   updatedAt DateTime @updatedAt
   @@index([ownerId, active])
 }
+
 model Reminder {
   id String @id @default(cuid())
   ownerId String
   owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   taskId String
   task Task @relation(fields: [taskId, ownerId], references: [id, ownerId], onDelete: Cascade)
+
   kind String @db.VarChar(12)
   state String @default("PENDING") @db.VarChar(12)
   dueAt DateTime?
@@ -145,16 +147,27 @@ model Reminder {
   leaseToken String?
   acceptedAt DateTime?
   reason String? @db.VarChar(40)
+
+  // External scheduler
+  externalMessageId String?
+  externalVersion Int?
+  externalScheduledAt DateTime?
+  externalRetryAt DateTime?
+  externalLeaseUntil DateTime?
+
   deliveries PushDelivery[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
   @@unique([taskId, kind])
   @@unique([id, ownerId])
   @@index([state, dueAt])
   @@index([state, lockedUntil])
   @@index([ownerId, taskId])
   @@index([state, updatedAt])
+  @@index([state, externalRetryAt])
 }
+
 model PushSubscription {
   id String @id @default(cuid())
   ownerId String
