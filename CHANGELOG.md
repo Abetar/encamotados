@@ -176,3 +176,7 @@ Validación:287 pruebas unitarias/mocks aprobadas, TypeScript y build Webpack ap
 ## 2026-12-11 — Dropdown sobre tarjetas
 Corregido apilamiento de Preferencias: la tarjeta cuyo selector está abierto se eleva sobre las demás, incluso durante su animación. Solo CSS; sin cambios de datos o lógica. Publicación solicitada por usuario.
 Build final Webpack y TypeScript aprobados. No se repite suite de negocio: cambio exclusivamente CSS.
+
+## 2026-12-11 — Guía para instalar en el celular
+Subpágina pública /instalar con pasos Android/Chrome e iPhone/Safari, iconos explicativos y ayuda breve. Referencias oficiales Google/Apple consultadas; enlaces incluidos. Accesos desde landing (nav, sección y footer), cabecera de app y Preferencias. Ícono Apple reutiliza PNG existente. Sin app iOS nativa ni promesas de push/offline completo. QA desktop/móvil390px y anclas, sin desbordamiento horizontal; sin prueba de instalación física. Publicación autorizada.
+Cierre: TypeScript/build aprobados; /instalar se genera estáticamente. Sin pruebas DB adicionales por ser contenido/enlaces. Sin nuevas dependencias.

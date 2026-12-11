@@ -8,7 +8,7 @@ import { animateTaskExit } from '@/lib/task-motion';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Check, LoaderCircle, Plus, Search, Settings2, SlidersHorizontal, X } from 'lucide-react';
+import { Check, LoaderCircle, Plus, Search, Settings2, SlidersHorizontal, Smartphone, X } from 'lucide-react';
 import { Brand } from './brand';
 import { Theme } from './theme';
 import { copy } from '@/lib/copy';
@@ -170,7 +170,7 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false 
       <header className="everyday-header">
         <Brand />
         <div className="everyday-header-actions">
-          <Theme />
+          <Link href="/instalar" className="app-install-link" aria-label="Cómo instalar Encamotados en mi celular" title="Instalar en Android o iPhone"><Smartphone size={20}/><span>Instalar app</span></Link><Theme />
           <Link href="/app/preferencias" className="icon-button" aria-label="Preferencias de mi cuenta"><Settings2 size={21} /></Link>
         </div>
       </header>

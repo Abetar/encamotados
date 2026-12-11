@@ -10,7 +10,9 @@ import './motion.css';
 import './capture-review.css';
 import './capture-surface.css';
 import './polish.css';
+import './instalar/install.css';
 export const metadata: Metadata = {
+  icons: { apple: '/icons/icon-192.png' },
   metadataBase: new URL('https://encamotados.com'), title: { default: 'Encamotados — Menos cosas en la cabeza', template: '%s | Encamotados' },
   description: 'Tus pendientes, tus compromisos, tu chamba y tu vida. Porque la vida no se organiza en sprints.',
   openGraph: { title: 'Encamotados', description: 'Menos cosas en la cabeza. Más cosas resueltas.', locale: 'es_MX', type: 'website' },

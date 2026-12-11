@@ -146,3 +146,5 @@ Siguiente iteración: aceptación de captura y acciones con sesión y Android re
 - [x] UX preferencias, bienvenida camote y entradas animadas; QA desktop/móvil y build/286pruebas aprobados. Publicación UX autorizada2026-12-10.
 
 - [x] Nuevos pendientes primero y animaciones de creación/finalización/eliminación con reduced-motion (2026-12-11).
+
+- [x] Guía pública PWA Android/iPhone enlazada en landing, app y Preferencias; QA responsive y fuentes oficiales (2026-12-11).

@@ -1,0 +1,29 @@
+.install-page{min-height:100dvh;background:var(--surface)}
+.install-main{max-width:760px;margin:auto;padding:10px 32px 60px}
+.install-intro{padding:28px 0 22px;max-width:560px}
+.install-icon{display:grid;place-items:center;width:58px;height:58px;background:var(--soft);color:var(--purple);border-radius:21px;margin-bottom:24px;transform:rotate(-6deg)}
+.install-intro h1{font-size:clamp(2.2rem,6vw,3.2rem);font-weight:650;margin:0 0 20px}.install-intro h1 span{color:var(--purple)}
+.install-intro>p{max-width:490px;margin-bottom:12px}.install-small{font-size:.85rem}
+.install-platforms{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 32px}
+.install-platforms a{display:inline-flex;align-items:center;gap:16px;min-height:46px;padding:11px 20px;border:1px solid var(--line);background:var(--bg);border-radius:999px;font-size:.9rem;font-weight:600}
+.install-platforms a:hover{border-color:var(--purple);color:var(--purple)}
+.install-card{border:1px solid var(--line);border-radius:28px;padding:30px;background:var(--bg);margin-bottom:20px;scroll-margin-top:24px}
+.install-tag{font-size:.7rem;font-weight:700;letter-spacing:.12em;color:var(--purple)}
+.install-card h2{font-size:1.65rem;margin:10px 0}.install-card-top p{font-size:.9rem;margin:0}
+.install-button-guide{display:flex;gap:16px;align-items:center;color:var(--purple);padding:18px 20px;margin:22px 0;background:var(--surface);border-radius:18px}
+.install-button-guide>span{display:inline-flex;align-items:center;gap:9px;font-size:.9rem;font-weight:600}
+.install-steps{list-style:none;counter-reset:step;padding:0;margin:0;display:grid;gap:24px}
+.install-steps li{counter-increment:step;display:flex;gap:14px;align-items:flex-start}
+.install-steps li::before{content:counter(step);display:grid;place-items:center;width:29px;height:29px;flex-shrink:0;border-radius:50%;background:var(--soft);color:var(--purple);font-size:.8rem;font-weight:700}
+.install-steps h3{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:1rem;font-weight:600;letter-spacing:-.02em;margin:3px 0 8px}.install-steps h3 svg{color:var(--purple)}
+.install-steps p,.install-help p{font-size:.9rem;line-height:1.65;margin:0}.install-steps strong{color:var(--ink);font-weight:600}
+.install-tip{border-top:1px solid var(--line);padding-top:18px;margin:24px 0 0;font-size:.85rem}
+.install-ready{display:flex;align-items:center;gap:18px;padding:26px 8px 34px}.install-ready-mark{flex-shrink:0;color:var(--purple);background:var(--soft);border-radius:19px;padding:15px;display:grid;place-items:center}.install-ready h2{font-size:1.15rem;margin:0 0 9px}.install-ready p{font-size:.85rem;margin:0}.install-ready>svg{flex-shrink:0;color:var(--green)}
+.install-help h2{font-size:1.3rem;margin-bottom:20px}.install-help details{border-bottom:1px solid var(--line);padding:15px 0}.install-help summary{font-size:.95rem;font-weight:600;cursor:pointer;min-height:32px}.install-help details[open] summary{margin-bottom:12px}
+.install-bottom{text-align:center;padding:36px 0 16px}.install-bottom .button{border-radius:999px}.install-bottom p{font-size:.8rem;margin:16px 0}
+.install-sources{text-align:center;font-size:.75rem;color:var(--muted)}.install-sources a{text-decoration:underline;text-underline-offset:3px}
+.install-invite{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-top:12px;margin-bottom:70px}.install-invite>div{display:flex;gap:20px;align-items:center}.install-invite .install-icon{margin:0;flex-shrink:0}.install-invite h2{font-size:1.7rem;margin:0 0 10px}.install-invite p{margin:0;max-width:520px;font-size:.95rem}.install-invite .button{border-radius:999px;flex-shrink:0}
+.app-install-link{display:inline-flex;gap:7px;align-items:center;padding:10px;min-height:44px;font-size:.8rem;color:var(--muted);border-radius:999px}.app-install-link:hover{background:var(--soft);color:var(--purple)}
+@media(max-width:700px){.install-main{padding:8px 20px 40px}.install-card{padding:24px 20px;border-radius:24px}.install-intro{padding-top:22px}.install-ready{gap:13px}.install-ready>svg{display:none}.install-invite{flex-direction:column;align-items:flex-start;margin-bottom:48px}.install-invite>div{align-items:flex-start}.install-invite h2{font-size:1.45rem}.app-install-link span{display:none}.app-install-link{width:44px;justify-content:center;padding:0}}
+@media(max-width:380px){.everyday-header{padding-left:12px;padding-right:12px;gap:8px}.everyday-header .brand{font-size:1rem}.everyday-header-actions{gap:0}}
+@media(max-width:1000px){.site-header nav a[href="/instalar"]{display:none}}

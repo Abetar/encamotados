@@ -79,3 +79,5 @@ Build final Webpack/TypeScript y286 pruebas aprobados; QA retirada. Se publica �
 UX2026-12-11: TaskDTO incluye createdAt ISO para orden descendente persistente; removido el comparador que enviaba arrivals al final. task-motion.ts ejecuta salida WAAPI tras mutación confirmada, cierra diálogo para verla y respeta reduced-motion. Nuevas filas aparecen arriba con pop suave. Sin cambios DB. Publicación explícitamente autorizada.
 
 Fix UX2026-12-11: polish.css eleva tarjeta con PillSelect abierto mediante :has/aria-expanded y position relative. Evita que animaciones de tarjetas oculten el menú. Solo CSS; usuario autoriza push.
+
+Guía2026-12-11: /instalar (page.tsx + install.css) explica instalación PWA Android/Chrome e iPhone/Safari con iconos y enlaces oficiales. Landing, cabecera Dashboard y Preferencias enlazan la guía; icons.apple apunta al PNG192 existente. Solo guía web, sin empaquetado nativo ni cambios push. QA desktop/móvil390px aprobada; instalación física no probada. Usuario autoriza publicación.
