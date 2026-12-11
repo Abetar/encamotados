@@ -30,3 +30,5 @@ UX 2026-12-10: preferencias ahora con tarjetas y controles coherentes; WelcomeSp
 2026-12-11: pendientes nuevos primero por createdAt; animaciones confirmadas de creación/completar/eliminar. task-motion.ts y CSSpolish; sin migraciones. Usuario solicita push a producción al finalizar.
 
 2026-12-11: guía pública /instalar para Android y iPhone, accesible desde landing/app/preferencias. Instrucciones de fuentes Google/Apple e iconos. No implementación nativa iOS ni cambios de notificaciones. Publicación autorizada.
+
+2026-12-11: teclado móvil corregido con VisualViewport y foco solo al abrir. Dictado repetido usa speech-session.ts aislado, cleanup robusto y texto vivo; iOS una emisión por sesión. Pruebas simuladas, falta aceptación en iPhone físico. Sin cambios semánticos ni grabaciones. Usuario autoriza push.

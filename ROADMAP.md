@@ -148,3 +148,6 @@ Siguiente iteración: aceptación de captura y acciones con sesión y Android re
 - [x] Nuevos pendientes primero y animaciones de creación/finalización/eliminación con reduced-motion (2026-12-11).
 
 - [x] Guía pública PWA Android/iPhone enlazada en landing, app y Preferencias; QA responsive y fuentes oficiales (2026-12-11).
+
+- [x] Compensación de teclado por VisualViewport y sesiones aisladas para dictado consecutivo; pruebas simuladas.
+- [ ] Aceptación física iPhone: Safari/PWA, abrir/escribir/cerrar/reabrir y dos dictados con guardado entre ambos.

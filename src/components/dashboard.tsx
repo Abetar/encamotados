@@ -187,7 +187,7 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false 
             }} aria-label="Nuevo pendiente" placeholder="¿Qué traes pendiente?" autoComplete="off" />
             <button className="capture-submit" disabled={pending || dictating || !title.trim()} aria-label="Anotar pendiente">{pending ? <LoaderCircle size={21} className="spin" /> : <Plus size={23} />}</button>
           </div>
-          <DictationButton disabled={pending} baseText={title} onActiveChange={setDictating} onComplete={(text, shouldReview) => {
+          <DictationButton disabled={pending} baseText={title} onText={text => { setTitle(text); setCaptureSource('dictation'); }} onActiveChange={setDictating} onComplete={(text, shouldReview) => {
             setTitle(text); setCaptureSource('dictation');
             if (shouldReview) showReview(runCapture({ source: 'dictation', text, timezone }));
           }}/>

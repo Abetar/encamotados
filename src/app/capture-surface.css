@@ -6,7 +6,7 @@
   .everyday-main { padding-bottom: calc(110px + env(safe-area-inset-bottom)); }
   .capture-dock { position: static; padding: 0; height: 0; }
   .capture-surface:not([data-capture-open=true]) { display: none; }
-  .capture-surface[data-capture-open=true] { position: fixed; inset: auto 0 0; margin: 0 auto; width: 100%; max-width: 600px; max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; padding: 20px 18px calc(22px + env(safe-area-inset-bottom)); border: 1px solid var(--line); border-bottom: 0; border-radius: 28px 28px 0 0; background: var(--bg); box-shadow: 0 -12px 60px #17102226; }
+  .capture-surface[data-capture-open=true] { position: fixed; inset: auto 0 var(--capture-bottom, 0px); margin: 0 auto; width: 100%; max-width: 600px; max-height: calc(var(--capture-height, 100dvh) - 12px); overflow-y: auto; overscroll-behavior: contain; padding: 20px 18px calc(16px + var(--capture-safe, env(safe-area-inset-bottom))); border: 1px solid var(--line); border-bottom: 0; border-radius: 28px 28px 0 0; background: var(--bg); box-shadow: 0 -12px 60px #17102226; }
   .capture-surface::backdrop { background: #17102270; backdrop-filter: blur(4px); }
   .capture-sheet-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
   .mobile-capture-error { display: block; }

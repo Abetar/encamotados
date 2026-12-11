@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Plus, X } from 'lucide-react';
+import { captureViewport } from '@/lib/capture-viewport';
 
 // The form stays mounted across breakpoints and closing: one draft, one microphone.
 export function CaptureSurface({ children, open, onOpenChange, busy, dictating, otherDialog }: {
@@ -18,13 +19,37 @@ export function CaptureSurface({ children, open, onOpenChange, busy, dictating, 
     return () => media.removeEventListener('change', update);
   }, []);
   useEffect(() => {
+    const element = dialog.current, viewport = window.visualViewport;
+    if (!element || !viewport || !mobile || !(open || dictating)) return;
+    let frame = 0;
+    const update = (event?: Event) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const bounds = captureViewport(document.documentElement.clientHeight, viewport);
+        element.style.setProperty('--capture-bottom', `${bounds.bottom}px`);
+        element.style.setProperty('--capture-height', `${bounds.height}px`);
+        element.style.setProperty('--capture-safe', bounds.bottom > 80 ? '0px' : 'env(safe-area-inset-bottom)');
+        if (event?.type === 'resize' && document.activeElement?.tagName === 'TEXTAREA' && element.contains(document.activeElement)) {
+          document.activeElement.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+      });
+    };
+    update(); viewport.addEventListener('resize', update); viewport.addEventListener('scroll', update); window.addEventListener('resize', update);
+    return () => {
+      cancelAnimationFrame(frame); viewport.removeEventListener('resize', update); viewport.removeEventListener('scroll', update); window.removeEventListener('resize', update);
+      ['--capture-bottom', '--capture-height', '--capture-safe'].forEach(key => element.style.removeProperty(key));
+    };
+  }, [mobile, open, dictating]);
+  useEffect(() => {
     const element = dialog.current;
     if (!element || mobile === null) return;
     if (mobile) {
       if (open || dictating) {
         if (element.open && !element.matches(':modal')) element.close();
-        if (!element.open) element.showModal();
-        element.querySelector('textarea')?.focus({ preventScroll: true });
+        if (!element.open) {
+          element.showModal();
+          if (!dictating) element.querySelector('textarea')?.focus({ preventScroll: true });
+        }
       } else if (element.open) {
         element.close();
         if (!trigger.current?.hidden) trigger.current?.focus({ preventScroll: true });
