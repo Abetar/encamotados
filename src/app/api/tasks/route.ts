@@ -1,3 +1,4 @@
+import { scheduleAfterMutation } from '@/lib/scheduler-after';
 import { db } from '@/lib/db';
 import { taskInput } from '@/lib/tasks';
 import { resolveTaskCreation } from '@/lib/task-creation';
@@ -11,9 +12,9 @@ export async function POST(request: Request) {
     const parsed = taskInput.safeParse(raw);
     if (!parsed.success) return Response.json({ error: 'Revisa los campos del pendiente' }, { status: 400 });
     const task = await db.$transaction(async tx => { const user = await accountForSchedule(tx, auth.userId!); return createManagedTask(tx, auth.userId!, resolveTaskCreation(raw, user.timezone), user); }, { timeout: 20_000 });
-    return Response.json(task, { status: 201 });
+    scheduleAfterMutation(auth.userId!); return Response.json(task, { status: 201 });
   } catch (error) {
     const invalid = error instanceof ScheduleError || error instanceof SyntaxError || (error instanceof Error && error.message === 'INVALID_BODY');
-    return Response.json({ error: invalid ? 'Solicitud inválida' : 'No pudimos guardar el pendiente' }, { status: invalid ? 400 : 503 });
+    return Response.json({ error: error instanceof ScheduleError ? error.message : invalid ? 'Solicitud inválida' : 'No pudimos guardar el pendiente' }, { status: invalid ? 400 : 503 });
   }
 }

@@ -133,3 +133,12 @@ Siguiente iteración: aceptación de captura y acciones con sesión y Android re
 ## Etapa core/Android solicitada 2026-12-05
 - [x] Bloque 1: repositorio/modelo revisados, infraestructura y costos documentados en docs/CORE_ANDROID.md.
 - [ ] Bloques 2–6: motor, push, recurrencia/seguimiento, PWA, aceptación. Configuración externa pendiente por instrucción del usuario.
+
+## Estado vigente — web, 2026-12-10
+- [x] Integrar scheduler externo: leases/CAS, horizonte7d, callback id/version, backoff y reconciliación tras guardado.
+- [x] Mantener envío HTTP fuera de transacciones, ventanas24/72h y políticas recurrentes.
+- [x] Separar snooze ONCE de cambios SERIES sin nueva migración.
+- [x] Pruebas core/scheduler reales6, batch1; Vitest5 corrige avisos críticos de herramientas.
+- [ ] Configuración externa y aceptación real QStash/Web Push/PWA/OAuth según docs/WEB_RELEASE.md.
+- [ ] Resolver cuatro avisos altos Prisma6 antes de cierre de seguridad comercial; privacidad definitiva y plan de lanzamiento.
+- [ ] Autorizar push/despliegue tras aceptación. Android/TWA excluido de esta etapa; las listas históricas no autorizan ampliar alcance.

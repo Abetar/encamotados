@@ -70,7 +70,7 @@ export function TaskDialog({ task, timezone, busy, error, mode = 'details', onCl
         {timing?.plannedTime && timing.plannedTimeApproximate && <button type="button" className="text-button" onClick={() => changeTiming({ plannedTimeApproximate: false })}>Hora planeada aproximada · Fijar como exacta</button>}
         {timing?.dueTime && <label>Límite horario<PillSelect label="Límite horario" value={timing.dueRelation ?? 'AT'} options={[{ value: 'AT', label: 'A las' }, { value: 'BEFORE', label: 'Antes de las' }]} onChange={value => changeTiming({ dueRelation: value as 'AT' | 'BEFORE' })}/></label>}
         {timing?.condition && <label>Condición (no se comprueba automáticamente)<textarea rows={2} maxLength={1000} value={timing.condition} onChange={event => changeTiming({ condition: event.target.value || undefined })}/></label>}
-        {timing?.recurrenceText && <label>Expresión de repetición (todavía no activa)<input maxLength={200} value={timing.recurrenceText} onChange={event => changeTiming({ recurrenceText: event.target.value || undefined })}/></label>}
+        {timing?.recurrenceText && <label>Texto de repetición (referencia)<input maxLength={200} value={timing.recurrenceText} onChange={event => changeTiming({ recurrenceText: event.target.value || undefined })}/></label>}
         <p className="muted">Los avisos dependen de tus preferencias, del permiso del dispositivo y del servicio de entrega configurado.</p>
         {timing?.reminderRequested && <button type="button" className="text-button" onClick={() => changeTiming({ reminderRequested: false })}>Quitar solicitud de recordatorio (no programado)</button>}
       </details>

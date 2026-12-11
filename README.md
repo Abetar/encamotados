@@ -58,3 +58,6 @@ Motor local por etapas, sin nuevas dependencias ni API de IA. Reconoce conectore
 Las expresiones alrededor de las/cerca de las conservan precisión aproximada en horarios: la revisión y la lista muestran aprox. Las horas sin periodo claro siguen ambiguas. Cortes inferidos entre acciones sin conjunción requieren confirmación; no se fuerza la separación solo por decir un número de pendientes.
 
 El dictado muestra Beta por las limitaciones de interpretación de pendientes. Se conserva revisión manual y el motor actual, sin integrar IA local/remota por decisión del usuario. Resumen para otro chat: CONTINUAR_CHAT.txt.
+
+## Operación web y scheduler
+Consultar [guía de publicación](docs/WEB_RELEASE.md): configuración, cuotas, recuperación y checklist E2E. QStash usa QSTASH_CALLBACK_SECRET dedicado (no CRON_SECRET). Generarlo con npm run scheduler:secret; no imprimir ni versionar .env. El proveedor sigue desactivado por defecto. Requiere Node >=22.12 para Vitest5. Migraciones existentes sin reset.

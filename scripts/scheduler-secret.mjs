@@ -1,0 +1,10 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
+const path = new URL('../.env', import.meta.url);
+let content = await readFile(path, 'utf8').catch(error => { if (error.code === 'ENOENT') return ''; throw error; });
+const key = 'QSTASH_CALLBACK_SECRET';
+if (/^QSTASH_CALLBACK_SECRET\s*=\s*["']?[^"'\s#]/m.test(content)) throw new Error('Ya existe el secreto. No se rota automáticamente.');
+const line = `${key}="${randomBytes(32).toString('hex')}"`;
+content = /^QSTASH_CALLBACK_SECRET\s*=.*$/m.test(content) ? content.replace(/^QSTASH_CALLBACK_SECRET\s*=.*$/m, line) : `${content.trimEnd()}\n${line}\n`;
+await writeFile(path, content, { mode: 0o600 });
+console.log('Secreto de callback guardado en .env. No se imprimió ni se activó QStash.');

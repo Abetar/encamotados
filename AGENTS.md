@@ -35,8 +35,11 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
-- Texto y dictado comparten capture-engine; todo dictado y captura múltiple requieren revisión antes de persistir. No guardar audio ni transcript original; solo campos confirmados. Mantener alternativa de teclado y aviso sobre reconocimiento remoto del navegador. Recordatorios permanecen UNSCHEDULED hasta tener ejecución real.
+- Texto y dictado comparten capture-engine; todo dictado y captura múltiple requieren revisión antes de persistir. No guardar audio ni transcript original; solo campos confirmados. Mantener alternativa de teclado y aviso sobre reconocimiento remoto del navegador. Task.timing conserva señales; Reminder representa ejecución persistente. No afirmar entrega real sin validar proveedor y dispositivo.
 - Interpretación por etapas: spanish.ts (introducciones/morfología), segmentation.ts (cláusulas con offsets y contexto), conversation.ts (candidatos). Ampliar corpus con controles negativos antes de añadir reglas. CaptureSurface conserva un solo formulario/micrófono entre desktop sticky y diálogo móvil.
 - Un corte sin conjunción requiere evidencia sintáctica/temporal y aviso de revisión, nunca solo alcanzar la cantidad declarada. Preservar cadenas verbales y precisión aproximada del reloj en timing; no convertir alrededor de en hora exacta silenciosamente.
 - DECISIÓN VIGENTE 2026-12-05: interpretación del dictado en BETA; el usuario rechaza incorporar IA (APIs, LLM o modelos locales) y decide dejar el motor actual por ahora. No retomar esa integración ni seguir ampliando reglas sin nueva solicitud. Leer CONTINUAR_CHAT.txt para continuidad compacta; mantener confirmación/manual y aviso del servicio de voz del navegador.
 - Nueva etapa core/Android autorizada: recordatorios, Web Push, recurrencias, seguimiento y PWA. Consultar docs/CORE_ANDROID.md. No ampliar reglas semánticas. Configuración externa pendiente por decisión del usuario; no afirmar entrega real sin verificarla.
+
+
+- Prioridad 2026-12-10: terminar web, no empaquetar Android. Scheduler QStash en reminder-scheduler.ts; callback con QSTASH_CALLBACK_SECRET separado de CRON_SECRET. after es best-effort; PostgreSQL y respaldo recuperan. HTTP siempre fuera de transacciones. Posponer ONCE no debe alterar futuras ocurrencias. Leer docs/WEB_RELEASE.md. No activar proveedores/planes ni publicar sin autorización.

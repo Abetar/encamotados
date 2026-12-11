@@ -37,3 +37,6 @@ Implementadas diaria/semanal/mensual/anual e intervalos 1–365, ancla civil y o
 Seguimiento usa followUpOn y Reminder FOLLOW_UP sobre la misma tarea: mañana/tres días/semana/fecha, resuelto, todavía no, quitar. No comprueba depósitos/correos. Hora de seguimiento: preferida de cuenta, sin anticipación de vencimiento. Expresión compatible de recurrencia solo es sugerencia que el usuario activa; reglas del parser congeladas.
 
 Pruebas: meses, bisiesto, intervalos, omisión; DB confirma una próxima ocurrencia, idempotencia al completar, cancelación futura y seguimiento removible. Incremento de almacenamiento proporcional al historial realmente completado, no a horizonte futuro.
+
+## Actualización 2026-12-10
+Estado vigente y operación: consultar WEB_RELEASE.md. Web es la prioridad; Android fuera de alcance. Scheduler conectado con callback dedicado y respaldo por configurar. Recuperación actual TASK24h/FOLLOW_UP72h (reemplaza catch-up60min histórico); ONCE distingue snooze temporal de política recurrente. Validación actual y seguridad en PROJECT_CONTEXT.md.

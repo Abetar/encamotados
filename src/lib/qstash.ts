@@ -37,7 +37,7 @@ export function qstashConfiguration(
   }
 
   const token = env.QSTASH_TOKEN?.trim();
-  const cronSecret = env.CRON_SECRET?.trim();
+  const cronSecret = env.QSTASH_CALLBACK_SECRET?.trim();
   const appUrl = env.SCHEDULER_APP_URL?.trim();
 
   if (!token || !cronSecret || cronSecret.length < 32 || !appUrl) {
@@ -79,7 +79,7 @@ export function qstashConfiguration(
       token,
       apiUrl: api.origin,
       destination: new URL(
-        "/api/internal/reminders",
+        "/api/internal/reminders/wake",
         app.origin,
       ).toString(),
       cronSecret,

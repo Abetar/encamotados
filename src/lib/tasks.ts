@@ -18,6 +18,7 @@ export const taskInput = z.object({
   reminder: reminderChoiceSchema.optional(), repeat: repeatSchema.nullable().optional(), followUpOn: civilDay.nullable().optional(),
 }).strict().transform(value => ({ ...value, category: value.category ?? recommendCategory(value.title) }));
 export const taskPatch = z.object({
+  reminderScope: z.enum(['ONCE', 'SERIES']).optional(),
   title: z.string().trim().min(1).max(200).optional(),
   description: z.string().trim().max(5000).optional(),
   priority: z.enum(['LOW', 'NORMAL', 'HIGH']).optional(),
@@ -52,4 +53,3 @@ export function selectTasks(tasks: TaskDTO[], view: string, today: string, query
     return `${task.title} ${task.description} ${task.category}`.toLocaleLowerCase('es').includes(query.toLocaleLowerCase('es'));
   }).sort((a,b) => ({ HIGH: 0, NORMAL: 1, LOW: 2 }[a.priority] - { HIGH: 0, NORMAL: 1, LOW: 2 }[b.priority]) || (a.dueOn ?? '9999').localeCompare(b.dueOn ?? '9999'));
 }
-

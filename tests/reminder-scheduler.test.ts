@@ -1,0 +1,22 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+import { reconcileReminderSchedules } from '../src/lib/reminder-scheduler';
+import { QStashError, type QStashConfig } from '../src/lib/qstash';
+import { db } from '../src/lib/db';
+const config: QStashConfig = { token: 'synthetic', cronSecret: 'x'.repeat(40), apiUrl: 'https://qstash.upstash.io', destination: 'https://app.example/api/internal/reminders/wake' };
+const now = new Date('2027-01-01T12:00:00Z');
+const base = { id: 'r', ownerId: 'u', version: 2, state: 'PENDING', dueAt: new Date(now.getTime() + 3600_000), lockedUntil: null, externalMessageId: null };
+const query = vi.fn(), update = vi.fn(), find = vi.fn(), publish = vi.fn(), cancel = vi.fn();
+const store = { $queryRaw: query, reminder: { updateMany: update, findFirst: find } } as unknown as typeof db;
+beforeEach(() => { vi.resetAllMocks(); query.mockResolvedValue([{ ...base }]); update.mockResolvedValue({ count: 1 }); find.mockResolvedValue({ id: 'r' }); publish.mockResolvedValue('new-message'); cancel.mockResolvedValue(undefined); });
+it('desactivado no consulta DB ni proveedor', async () => { expect(await reconcileReminderSchedules(store, null)).toEqual({ claimed: 0, scheduled: 0, failed: 0 }); expect(query).not.toHaveBeenCalled(); });
+it('persiste id/version/instante con CAS de lease y propietario', async () => {
+  expect(await reconcileReminderSchedules(store, config, 'u', now, { publish, cancel })).toMatchObject({ scheduled: 1 });
+  expect(publish.mock.calls[0][1]).toEqual({ reminderId: 'r', version: 2, scheduledAt: base.dueAt });
+  expect(update.mock.calls[0][0]).toMatchObject({ where: { id: 'r', ownerId: 'u', version: 2, externalLeaseUntil: new Date(now.getTime() + 60_000) }, data: { externalMessageId: 'new-message', externalVersion: 2, externalLeaseUntil: null } });
+});
+it('cancela la versión anterior antes de reemplazarla', async () => { query.mockResolvedValue([{ ...base, externalMessageId: 'old' }]); await reconcileReminderSchedules(store, config, 'u', now, { publish, cancel }); expect(cancel).toHaveBeenCalledWith(config, 'old'); expect(cancel.mock.invocationCallOrder[0]).toBeLessThan(publish.mock.invocationCallOrder[0]); });
+it('cancelado no publica otra notificación', async () => { query.mockResolvedValue([{ ...base, state: 'CANCELLED', externalMessageId: 'old' }]); await reconcileReminderSchedules(store, config, 'u', now, { publish, cancel }); expect(publish).not.toHaveBeenCalled(); expect(update.mock.calls[0][0].data.externalMessageId).toBeNull(); });
+it('lease perdido durante cancelación no publica', async () => { find.mockResolvedValue(null); await reconcileReminderSchedules(store, config, 'u', now, { publish, cancel }); expect(publish).not.toHaveBeenCalled(); });
+it('si pierde CAS tras publicar no cancela el mensaje que podría compartir la nueva ejecución', async () => { update.mockResolvedValue({ count: 0 }); expect((await reconcileReminderSchedules(store, config, 'u', now, { publish, cancel })).scheduled).toBe(0); expect(cancel).not.toHaveBeenCalled(); });
+it.each([[503, 5], [429, 60]])('backoff persistente para HTTP %s', async (status, minutes) => { publish.mockRejectedValue(new QStashError(status)); expect((await reconcileReminderSchedules(store, config, 'u', now, { publish, cancel })).failed).toBe(1); expect(update.mock.calls[0][0].data.externalRetryAt).toEqual(new Date(now.getTime() + minutes * 60_000)); });
+it('reintento de transporte respeta lockedUntil sin mover dueAt', async () => { const lockedUntil = new Date(base.dueAt.getTime() + 120_000); query.mockResolvedValue([{ ...base, lockedUntil }]); await reconcileReminderSchedules(store, config, 'u', now, { publish, cancel }); expect(publish.mock.calls[0][1].scheduledAt).toEqual(lockedUntil); expect(update.mock.calls[0][0].data).not.toHaveProperty('dueAt'); });

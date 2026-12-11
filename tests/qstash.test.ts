@@ -16,14 +16,14 @@ const config: QStashConfig = {
   token: "synthetic-token",
   apiUrl: "https://qstash.upstash.io",
   destination:
-    "https://encamotados.example/api/internal/reminders",
+    "https://encamotados.example/api/internal/reminders/wake",
   cronSecret: "A".repeat(48),
 };
 
 const env = {
   EXTERNAL_SCHEDULER_ENABLED: "true",
   QSTASH_TOKEN: config.token,
-  CRON_SECRET: config.cronSecret,
+  QSTASH_CALLBACK_SECRET: config.cronSecret,
   SCHEDULER_APP_URL: "https://encamotados.example",
 };
 
@@ -64,7 +64,7 @@ describe("QStash configuration", () => {
     expect(
       qstashConfiguration({
         ...env,
-        CRON_SECRET: "short",
+        QSTASH_CALLBACK_SECRET: "short",
       }),
     ).toBeNull();
   });

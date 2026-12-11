@@ -156,3 +156,12 @@
 
 ## 2026-12-05 — Inicio core/Android
 - Bloque 1 revisado y documentado. Se mantienen cambios anteriores y dictado Beta sin ampliar semántica. Plan/dominio/scheduler sin activar por decisión del usuario.
+
+## 2026-12-10 — Continuación web desde 27ede4b
+- Conservados seis commits locales; upstream no configurado, referencia local origin/master aún en663feea (no verificada contra servidor). Sin commit/push/despliegue.
+- QStash integrado con outbox en Reminder, leases/CAS, lotes/horizonte/backoff y after tras mutaciones; guardado independiente del proveedor. Callback dedicado y versionado, respaldo existente reconcilia; sin nuevas migraciones ni activación externa.
+- Snooze temporal ONCE preserva política futura de serie; configuración SERIES explícita. Mensajes obsoletos, errores de red y acceso directo a tema en preferencias corregidos.
+- Vitest5.1.2 corrige avisos críticos de herramientas; quedan cuatro altos en árbol Prisma6. Guía docs/WEB_RELEASE.md y contexto actualizados.
+- Integraciones Neon:6 core/scheduler y1 batch aprobadas; transporte simulado. Unitarias286 aprobadas en primera regresión. Resultado final de build y regresión en HANDOFF.
+
+Cierre: build final Webpack/TypeScript aprobados,286 pruebas unitarias/mocks y7 integraciones DB separadas. Repetida integración scheduler/snooze con Vitest5 tras último ajuste. Fetch remoto confirmado0detrás/6delante; sin upstream/push. diff--check corregido.

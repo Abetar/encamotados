@@ -1,125 +1,26 @@
 ENCAMOTADOS — CONTINUAR EN OTRO CHAT
-Actualizado: 2026-12-05 · America/Mexico_City
+Actualizado 2026-12-10, America/Mexico_City.
 
-INSTRUCCIÓN PARA EL PRÓXIMO CHAT
-Continúa este proyecto usando este documento como contexto inicial. No reconstruyas la conversación ni leas todo el repositorio. Pregunta qué tarea quiere hacer el usuario y consulta solo los archivos relevantes. Si eres ChatGPT convencional, no tienes acceso automático a las rutas locales: solicita únicamente el código necesario para la tarea concreta. No inventes cambios, pruebas o acceso al repositorio.
-
-1. DECISIÓN MÁS RECIENTE DEL USUARIO (PRIORITARIA)
-- Mantener el motor de interpretación actual y presentar dictado como BETA.
-- NO incorporar IA: nada de APIs de IA, LLM, Ollama, Qwen, Gemma ni modelos locales para interpretar pendientes. Se discutieron opciones, pero el usuario decidió rechazarlas.
-- No seguir ampliando reglas/parches del motor por iniciativa propia. Esperar nueva solicitud.
-- El problema beta es semántico: a veces no separa/asocia bien los pendientes, no necesariamente transcribe mal el audio.
-- Se agregó mini etiqueta Beta junto al micrófono, tooltip/descripción accesible y nota: “Interpretación de pendientes en beta. Seguimos mejorándola.”
-- Mantener revisión de todo dictado antes de guardar, edición y corrección manual.
-- El navegador puede usar reconocimiento remoto de voz. No afirmar que el audio se procesa 100% local; aviso existente conservado. No se almacena audio.
-
-2. PRODUCTO Y UBICACIÓN
-Encamotados: descargar pendientes de la cabeza, con captura simple, calidez y español mexicano. No es gestor Agile ni dashboard SaaS con sidebar.
 Proyecto real: C:\Users\alexi\Desktop\Projects\Web_pages\encamotados
-Documentación fuente: AGENTS.md, PROJECT_CONTEXT.md, ROADMAP.md, CHANGELOG.md y README.md, dentro del proyecto.
-Este resumen también vive allí como CONTINUAR_CHAT.txt.
-Web optimizada para móvil primero. Android será el único destino de empaquetado futuro, reutilizando la web. iOS nativo, cobros y empaquetado no están implementados.
+Objetivo: terminar exclusivamente la web simple/mobile-first. Android/TWA/Play, pagos, colaboración e IA fuera de alcance. Dictado Beta; revisión obligatoria, no ampliar reglas semánticas sin solicitud. Optimizar tokens: leer PROJECT_CONTEXT.md y docs/WEB_RELEASE.md, después archivos puntuales. No reiniciar, no reemplazar commits locales. ChatGPT convencional no tiene acceso al repo: solicitar solo código necesario.
 
-3. QUÉ ESTÁ IMPLEMENTADO
-- Landing, acceso Google OAuth y sesiones con NextAuth/Prisma.
-- Pendientes privados por propietario: crear, editar, eliminar, completar y reabrir.
-- Prioridad, notas, duración opcional y fechas independientes: dueOn (límite) y plannedOn (planeada).
-- Categorías precargadas: Casa, Finanzas, Chamba, Salud, Compras, Familia, Mascotas, Personal, Otros; recomendación por reglas editables.
-- Búsqueda y filtros Todos/Hoy/Atrasados/Sin fecha/Resueltos; selectores pill e iconos por categoría.
-- Claro/oscuro, modales centrados, animaciones de burbujas/menús, pill de tab deslizante y vacíos con personalidad; reduced-motion.
-- Desktop: captura sticky al recorrer listas largas.
-- Móvil <=600px: + flotante abre captura inferior con diálogo nativo. Un único formulario permanece montado; cerrar conserva el borrador, Escape restaura foco y se respeta safe-area. No hay input permanente arriba en móvil.
-- Perfil/zona horaria, exportación y eliminación de cuenta.
-- Sin paginación todavía: se leen pendientes propios y se filtra en cliente.
+Base: master27ede4b con seis commits locales sobre origin/master663feea (fetch final confirmado:0 detrás/6 delante). Sin upstream. No commit/push/despliegue en esta iteración. Git del entorno necesita -C . --work-tree=. status.
 
-4. CAPTURA Y VOZ
-Texto y voz comparten runCapture. Texto simple conserva Enter rápido; Shift+Enter agrega línea. Capturas múltiples y todo dictado abren revisión antes de persistir.
-Dictado: SpeechRecognition/webkitSpeechRecognition, es-MX, resultados parciales/finales sin duplicación, detener/cancelar, límite aproximado 60 s sujeto al navegador, mensajes por error y alternativa de teclado.
-No hay modelo propio de audio. La voz se convierte en texto y luego nuestro parser de reglas interpreta ese texto.
-Original de dictado y candidatos se mantienen en memoria para revisión; backend recibe solo campos confirmados, sin audio ni transcript original completo.
-Revisión permite editar/descartar y agregar otro pendiente; título vacío impide guardar. Máximo 20 tareas por lote y entrada de 6000 caracteres.
+Stack Next16.5/React19/TS/Prisma6.19.3/Neon/Google-next-auth/Zod/Temporal/web-push. Vitest actualizado5.1.2, Node>=22.12. QStash usa fetch nativo. Cliente Prisma generado src/generated/prisma ignorado. Cuatro migraciones existentes, scheduler202612060001 ya aplicada; ninguna nueva.
 
-5. ARQUITECTURA DEL MOTOR Y ARCHIVOS CLAVE
-src/lib/capture-engine.ts: contrato común de texto/dictado y obligación de revisión.
-src/lib/interpretation/spanish.ts: normalización, introducciones de acción, infinitivos y limpieza temporal.
-src/lib/interpretation/segmentation.ts: propone cortes por conectores/puntuación, confirma acciones y maneja ámbitos con offsets del texto fuente.
-src/lib/interpretation/conversation.ts: resuelve candidatos, campos, condiciones, correcciones, avisos y cuenta declarada.
-src/lib/interpretation/dates.ts: días civiles por zona, fechas y relaciones de límite.
-src/lib/interpretation/times.ts: spans de reloj compartidos para detección/limpieza, ambigüedad y aproximación.
-src/lib/interpretation/index.ts: categoría, fecha, prioridad y señales combinadas.
-src/lib/timing.ts: esquema de horario, inferredTiming, formatTaskTime y contrato de recordatorio UNSCHEDULED.
-src/lib/capture.ts: precedencia de elecciones manuales en captura simple.
+Implementado: CRUD privado/categorías, captura única/múltiple idempotente y atómica (máximo20), fechas/horarios separados, recurrencias progresivas, seguimiento misma tarea, preferencias/avisos Web Push por dispositivo, PWA/SW con caché estática segura. Desktop sticky y móvil FAB/diálogo con borrador preservado. Parser actual no entiende toda frase coloquial.
 
-Conectores: y, así como [también], además/aparte [de eso], de paso, por otro lado, otra cosa, por último, finalmente, luego, pero y enumeraciones.
-No se debe cortar “comprar pan y leche”, finalidad, destinatarios ni texto citado/paréntesis. Fechas de nuevas acciones cambian ámbito; no heredar horas, vencimientos ni condiciones al siguiente pendiente.
-Hay una segunda pasada conservadora para acciones sin conjunción: exige objeto y evidencia temporal; marca el corte inferido para confirmación. Conserva cadenas como “mandarle facturar” y delegaciones.
-Si se declaran cuatro pendientes y detecta menos, avisa sin inventar tareas para alcanzar la cantidad.
+Nueva continuación: reminder-scheduler.ts conecta DB con QStash; lotes10, horizonte7d-1min, SKIP LOCKED/lease60s/CAS porversion, backoff5min y42960min. No publica sin dispositivos. scheduler-after.ts usa Next after tras persistir; fallo no rompe guardado y respaldo recupera. HTTP siempre fuera de transacciones. Callback POST/api/internal/reminders/wake usa QSTASH_CALLBACK_SECRET dedicado, JSON reminderId/version; obsoleto204, worker limitado a ese id/version. CRON_SECRET queda para endpoint general de respaldo, propuesto cada30min, sin activar. Dedup10min no garantiza exactamente una vez; DB/recibos/versiones protegen. Borrar cuenta elimina datos; mensajes huérfanos quedan inocuos hasta vencer.
+Worker conserva arquitectura preparar/enviar/confirmar, lease90s, máximo3intentos, recuperación TASK24h/FOLLOW_UP72h, TTL<=3600 y vigencia restante, silencio sin extender dueAt. No volver a meter HTTP en transacciones.
 
-6. LÍMITES REALES: NO PRESENTAR EL MOTOR COMO COMPRENSIÓN GENERAL
-Se corrigieron ejemplos concretos, pero las pruebas no garantizan todos los modismos ni cualquier conversación.
-Ejemplo ya cubierto: “tengo tres pendientes el primero cobrarle a Carlos para alrededor de las 3 de la tarde del día de hoy mandarle facturar a Ulises alrededor de las 7 de la tarde de mañana así como también hacer la despensa para hoy”. Esperado: tres tareas, hoy 15:00 aprox., mañana 19:00 aprox., despensa hoy sin hora.
-CASO MÁS RECIENTE QUE SIGUE FALLANDO:
-“tengo ahora tres pendientes el primero cobrarle a Carlos a las 9 de la noche el día de hoy a finales de mes alrededor del 30 de diciembre tengo que generarle una factura Ulises de mis servicios del mes de diciembre y para mañana necesito actualizar el sitio web de punsultink”.
-Detecta dos, uniendo cobro y facturación; mezcla fechas y las declara ambiguas. Debieran ser tres: cobro hoy 21:00; factura alrededor del 30 de diciembre (aproximación conservada); actualizar sitio mañana. NO se corrigió este último caso: el usuario decidió dejarlo como beta.
-No seguir vendiendo cada parche como robustez general. Si el usuario retoma el motor, partir de los fallos y medir casos variados con controles negativos.
+Snooze: reminderScope ONCE preserva política original en JSON de Recurrence.template para siguientes ocurrencias; SERIES cambia futuro. Botón posponer10min siempreONCE. Conserva manual/OFF de series existentes.
 
-7. FECHAS Y HORARIOS
-Días civiles ISO YYYY-MM-DD en zona IANA del usuario, sin depender de zona del servidor. Viernes solo = siguiente ocurrencia estrictamente futura; este viernes puede ser hoy.
-Se reconocen hoy/mañana/pasado mañana, relativos, días de semana y ciertas fechas explícitas. Referencias vagas o varias fechas incompatibles no inventan precisión.
-Task.timing es JSON nullable validado: timezone, dueTime/plannedTime HH:mm, dueRelation AT/BEFORE, dueTimeApproximate/plannedTimeApproximate boolean opcionales, reminderRequested, condition y recurrenceText.
-“Alrededor de/cerca de/aproximadamente a/como a/más o menos a las…” conserva aprox. en revisión/lista y DB. Hora sin am/pm o periodo sigue ambigua. Se puede fijar expresamente como exacta.
-Históricos no se reinterpretan automáticamente. PATCH y duplicación conservan campos explícitos.
-NO HAY recordatorios, Web Push, service worker, scheduler, ejecución de recurrencia ni comprobación de condiciones. UNSCHEDULED es intención, no una notificación prometida.
+Validaciones: regresión inicial286unitarias aprobadas,7DB opt-in omitidas;6core/scheduler+1batch reales Neon aprobadas, transporte simulado y usuarios sintéticos limpiados/revertidos. TypeScript aprobado. Build final Webpack y TypeScript aprobados; scheduler/snooze DB repetido con Vitest5 aprobado. diff--check aprobado. Vitest5 eliminó críticos; quedan4altos árbol Prisma6/config/effect/deepmerge; no auditfix--force ni migración mayor ciega.
 
-8. COMPONENTES Y PERSISTENCIA
-src/components/dashboard.tsx: captura, vistas, filtros y mutaciones.
-src/components/capture-surface.tsx + src/app/capture-surface.css: sticky desktop/FAB y diálogo móvil.
-src/components/dictation-button.tsx: voz, errores y etiqueta Beta.
-src/app/capture-review.css: estilos del micrófono, badge y revisión.
-src/components/capture-review.tsx: candidatos editables y confirmación.
-src/components/task-dialog.tsx: editor manual; conserva datos al desplegar detalles.
-src/components/pill-select.tsx, task-actions.tsx, view-tabs.tsx, empty-state.tsx: UI compartida.
-src/lib/batch.ts y src/app/api/tasks/batch/route.ts: guardado múltiple atómico e idempotente.
-src/lib/task-data.ts: JSON validado para Prisma.
+No hay claves VAPID/CRON/QStash/configuración runner en .env local; no se generaron ni activaron servicios. Variables nuevas: NEXT_PUBLIC_VAPID_PUBLIC_KEY,VAPID_PRIVATE_KEY,VAPID_SUBJECT,CRON_SECRET,REMINDER_RUNNER_ENABLED,EXTERNAL_SCHEDULER_ENABLED,QSTASH_URL,QSTASH_TOKEN,QSTASH_CALLBACK_SECRET,SCHEDULER_APP_URL. Solo clave pública es pública. npm run push:keys y scheduler:secret escriben .env sin imprimir secretos cuando operador los ejecute. No compartir .env.
 
-POST /api/tasks/batch: UUID por intento/lote; mismo propietario+UUID+cuerpo devuelve mismos IDs; distinto cuerpo con misma clave devuelve 409. Una transacción crea todas las tareas y recibo. Errores conservan candidatos para reintentar. Clave cliente se mantiene en memoria, no garantiza deduplicación si se pierde al recargar.
-Otras APIs: POST /api/tasks, PATCH/DELETE /api/tasks/[id], GET/PATCH/DELETE /api/account; auth /api/auth/[...nextauth].
-Siempre ownerId de sesión del servidor, nunca del cliente. Mutaciones validan sesión, origen, JSON <=20 KB y cuota 60 operaciones/minuto/usuario. Respuestas privadas no-store; errores sin detalles de infraestructura.
+Operación adicional activada0MXN; QStashFree1000intentos/día y7d. Respaldo48/día; con3avisos/usuario/día,100usuarios≈348intentos normales,1044si todos fallan dos veces. Neon respaldo0.25CU/5min≈30CUh/mes teóricos, no medidos. VercelHobby no es para uso comercial; plan real no confirmado. Guía con fuentes y escenarios: docs/WEB_RELEASE.md.
 
-9. STACK, DB Y CONFIGURACIÓN
-Next 16.5 App Router, React 19.3, TypeScript 5.9, Tailwind 4.3, Prisma 6.19, next-auth 4.24/adaptador Prisma estable, Zod 4.6, Lucide y Vitest 3.2. Ver package-lock para versiones efectivas. No migrar a beta ni instalar dependencias por iniciativa propia.
-Dev/build con Webpack: Turbopack tuvo problemas de junction Prisma en Windows.
-Neon PostgreSQL, Git/GitHub, Vercel y Google OAuth productivo confirmados por el usuario. Cambios de estas sesiones no se publicaron por el asistente.
-Migraciones aplicadas: 202612030001_foundations y 202612040002_capture_timing. Segunda agregó Task.timing y CaptureSubmission (ownerId+requestId, hash e IDs); históricos timing NULL. Precisión aproximada agregó claves JSON, sin otra migración.
-Modelos: User, Account, Session, VerificationToken, Task, RateLimit y CaptureSubmission. Eliminación de propietario en cascada. Enums posteriores reservados; solo kind ACTION activo.
-Variables (solo nombres): DATABASE_URL (pooler), DIRECT_URL (directa), NEXTAUTH_URL, NEXTAUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET. .env tiene secretos; .env.example solo ejemplos ficticios. Nunca pedir ni imprimir sus valores.
+Pendiente para lanzamiento: configuración externa/dominio/plan; respaldo consentido; entrega real con app cerrada y dos dispositivos; E2E de dos cuentas, logout/exportación/eliminación; PWA instalada y micrófono real; privacidad definitiva; avisos Prisma. Lista aún carga tareas propias completas (paginación para alto volumen pendiente). No afirmar Android físico/E2E por mocks o viewport. No publicar sin autorización.
 
-10. PROBLEMAS DE ENTORNO YA IDENTIFICADOS
-- P2021 Account inexistente: se resolvió aplicando migración inicial en Neon.
-- Micrófono no pedía permiso aun permitido en Chrome: next.config.ts tenía Permissions-Policy microphone=(). Se cambió a microphone=(self), manteniendo camera=() y geolocation=(). No volver a bloquear el micrófono.
-- Hydration reportado: cliente esperaba form anterior y servidor enviaba capture-dock. Código actual usa wrapper estable; se recomendó reiniciar dev y Ctrl+Shift+R. No se confirmó una causa definitiva ni debe ocultarse con suppressHydrationWarning.
-- Tras retirar una fixture, un tipo dev generado puede referir su página borrada. Se retiró solo el archivo de tipos QA, sin borrar datos ni detener el servidor del usuario.
-
-11. VALIDACIÓN Y LÍMITES DE LO PROBADO
-Última suite de dominio: 203 pruebas aprobadas y una integración PostgreSQL opt-in omitida. Incluye conversaciones, categorías, tiempos, permisos, lotes y errores.
-La integración npm run test:batch-postgres sí se ejecutó aparte contra Neon y pasó; toda la prueba se revierte. Comprueba persistencia de flags aproximados, atomicidad, reintento, conflicto y aislamiento.
-Build Webpack/TypeScript pasó tras la etiqueta Beta. El ajuste de badge no cambia negocio y no agregó tests que repliquen markup.
-QA previa: Dashboard con 36 tareas ficticias, sticky desktop y viewport 390x844; +, cierre/Escape/foco, borrador y revisión de cuatro candidatos. Fixture eliminada.
-QA más reciente de tres tareas: DOM del ejemplo contenía tres candidatos, pero el diálogo no se activó en la sesión del navegador. NO marcar interacción de ese ajuste como validada.
-Pendientes de aceptación: Android físico/teclado virtual, voz real end-to-end y matriz HTTP de dos cuentas. No confundir viewport, mocks, parser unitario o rollback DB con esos flujos.
-
-12. COMANDOS Y REGLAS PARA CONTINUAR
-Desde el proyecto: npm run dev; npm run typecheck; npm test; npm run build; npm run db:generate; npm run db:deploy.
-Sin cambio de esquema puede compilarse con: node node_modules/next/dist/bin/next build --webpack.
-Pruebas DB opt-in: npm run test:postgres y npm run test:batch-postgres; cargan .env y revierten datos de prueba.
-Git en este entorno: git --work-tree='C:/Users/alexi/Desktop/Projects/Web_pages/encamotados' status --short. Había cambios de varias iteraciones sin commit; no descartarlos ni sobrescribir trabajo del usuario.
-No commit, push, despliegue, compra ni cambio destructivo sin autorización. No matar procesos del usuario. Antes de borrar temporales verificar ruta exacta y limitarse a fixtures/artefactos propios.
-Leer AGENTS/PROJECT_CONTEXT/ROADMAP, hacer cambios pequeños, ejecutar verificaciones apropiadas y actualizar docs/HANDOFF. Búsquedas dirigidas con rg; no leer secretos, node_modules ni lockfiles completos. No crear subagentes salvo solicitud explícita. Mantener comunicación y optimizar tokens.
-
-13. OTROS PENDIENTES (NO INICIARLOS SIN PETICIÓN)
-Paginación, revisión de accesibilidad con datos reales, centralización de textos y tema inicial; HTTP con dos cuentas y exportación/borrado. Checklists, undo con concurrencia, scheduler/notificaciones, recurrencias reales, colaboración y PWA siguen pospuestos. Privacidad legal provisional. Integrar IA está descartado por decisión actual, no es el siguiente paso.
-
-MENSAJE SUGERIDO PARA PEGAR JUNTO A ESTE TXT
-“Continúa Encamotados usando este documento. Mantén dictado semántico en beta y sin IA. No rehagas contexto ni avances pendientes automáticamente. Mi siguiente tarea es: [escribir aquí].”
-
-ACTUALIZACIÓN CORE/ANDROID: nueva etapa autorizada, bloque 1 revisado; docs/CORE_ANDROID.md contiene decisiones de scheduler y costos. Usuario deja plan y URL pendientes. No activar gastos/despliegue. Parser Beta sigue congelado.
+Siguiente paso: checklist de docs/WEB_RELEASE.md; pedir al usuario solo decisiones/credenciales mediante entorno privado cuando realmente se necesiten. No volver a investigar o reconstruir módulos completados.

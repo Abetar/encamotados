@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { Temporal } from "@js-temporal/polyfill";
 import type { Prisma, Task } from "@/generated/prisma";
 import { taskInput } from "./tasks";
-import { preferencesOf, repeatSchema, type ReminderChoice } from "./automation";
+import { preferencesOf, repeatSchema, seriesReminderSchema, type ReminderChoice } from "./automation";
 import { taskTimingSchema } from "./timing";
 import { timingForDatabase } from "./task-data";
 import { reminderPlan } from "./reminder-plan";
@@ -112,6 +112,7 @@ export async function syncTaskReminders(
       acceptedAt: null,
       lockedUntil: null,
       leaseToken: null,
+      externalRetryAt: null,
     };
     await tx.reminder.upsert({
       where: { taskId_kind: { taskId: task.id, kind } },
@@ -237,7 +238,7 @@ export async function updateManagedTask(
   const old = await lockOwnedTask(tx, id, ownerId);
   if (!old) return null;
   const account = await accountForSchedule(tx, ownerId);
-  const { reminder, repeat, timing, ...fields } = patch;
+  const { reminder, reminderScope, repeat, timing, ...fields } = patch;
   let task = await tx.task.update({
     where: { id },
     data: {
@@ -280,7 +281,7 @@ export async function updateManagedTask(
       if (task.recurrenceId)
         await tx.recurrence.update({
           where: { id: task.recurrenceId },
-          data: { rule: json(rule), template: json(template), active: true },
+          data: { rule: json(rule), active: true },
         });
       else {
         const series = await tx.recurrence.create({
@@ -307,6 +308,12 @@ export async function updateManagedTask(
     });
     if (series) {
       const rule = repeatSchema.parse(series.rule);
+      const previous = typeof series.template === 'object' && series.template !== null && !Array.isArray(series.template) ? series.template : {};
+      let baseline = seriesReminderSchema.safeParse(previous.reminderBaseline).data;
+      if (reminder !== undefined) {
+        if (reminderScope === 'ONCE') baseline ??= { mode: old.reminderMode as 'MANUAL' | 'OFF' | 'INHERIT', at: old.manualReminderAt?.toISOString() ?? null, anchor: old.occurrenceOn ?? rule.startOn };
+        else baseline = undefined;
+      }
       const template = taskInput.parse({
         title: task.title,
         description: task.description,
@@ -327,7 +334,7 @@ export async function updateManagedTask(
       });
       await tx.recurrence.update({
         where: { id: series.id },
-        data: { template: json(template) },
+        data: { template: json({ ...template, ...(baseline ? { reminderBaseline: baseline } : {}) }) },
       });
       if (task.status === "DONE") {
         const after = [
@@ -357,8 +364,8 @@ export async function updateManagedTask(
               plannedOn: shiftDay(template.plannedOn, rule.startOn, next),
               timing: timingForDatabase(template.timing),
               ...nextOccurrenceReminder(
-                task,
-                task.occurrenceOn ?? rule.startOn,
+                baseline ? { reminderMode: baseline.mode, manualReminderAt: baseline.at ? new Date(baseline.at) : null } : task,
+                baseline?.anchor ?? task.occurrenceOn ?? rule.startOn,
                 next,
                 account.timezone,
               ),

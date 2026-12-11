@@ -18,9 +18,11 @@ export async function runReminderTick(
   send = sendWebPush,
   now = new Date(),
   testOwnerId: string | null = null,
+  target: { reminderId: string; version: number } | null = null,
 ) {
   const started = Date.now();
-  const job = await store.scheduleRefresh.findFirst({
+  const fixedClock = process.env.RUN_DATABASE_TESTS === '1' && Boolean(testOwnerId);
+  const job = target ? null : await store.scheduleRefresh.findFirst({
     where: testOwnerId ? { ownerId: testOwnerId } : {},
     orderBy: { createdAt: "asc" },
   });
@@ -62,7 +64,7 @@ export async function runReminderTick(
   const claimed = await store.$queryRaw<
     Reminder[]
   >`UPDATE "Reminder" SET "state" = 'PROCESSING', "leaseToken" = ${lease}, "lockedUntil" = ${until}, "attempts" = "attempts" + 1
-    WHERE "id" IN (SELECT "id" FROM "Reminder" WHERE (${testOwnerId}::text IS NULL OR "ownerId" = ${testOwnerId}) AND (("state" = 'PENDING' AND "dueAt" <= ${now} AND ("lockedUntil" IS NULL OR "lockedUntil" <= ${now})) OR ("state" = 'PROCESSING' AND "lockedUntil" < ${now})) ORDER BY "dueAt" LIMIT 20 FOR UPDATE SKIP LOCKED) RETURNING *`;
+    WHERE "id" IN (SELECT "id" FROM "Reminder" WHERE (${testOwnerId}::text IS NULL OR "ownerId" = ${testOwnerId}) AND (${target?.reminderId ?? null}::text IS NULL OR ("id" = ${target?.reminderId ?? null} AND "version" = ${target?.version ?? null}::int)) AND (("state" = 'PENDING' AND "dueAt" <= ${now} AND ("lockedUntil" IS NULL OR "lockedUntil" <= ${now})) OR ("state" = 'PROCESSING' AND "lockedUntil" < ${now})) ORDER BY "dueAt" LIMIT 20 FOR UPDATE SKIP LOCKED) RETURNING *`;
   let processed = 0;
   for (const claim of claimed) {
     if (Date.now() - started > 20_000) break;
@@ -201,11 +203,11 @@ export async function runReminderTick(
         .digest("base64url").slice(0, 32);
       let accepted = 0, failures = 0, interrupted = false;
       // Tests use a fixed clock. Production accounts for elapsed execution time.
-      const clock = () => testOwnerId ? now : new Date(now.getTime() + Date.now() - started);
+      const clock = () => fixedClock ? now : new Date(now.getTime() + Date.now() - started);
       for (const candidate of deliveries) {
         const at = clock();
         if (until.getTime() - at.getTime() < 10_000 || at.getTime() >= expiresAt ||
-            (!testOwnerId && Date.now() - started > 45_000)) {
+            (!fixedClock && Date.now() - started > 45_000)) {
           interrupted = true; break;
         }
         // Read current ownership and version immediately before dispatch. A
@@ -286,7 +288,7 @@ export async function runReminderTick(
     },
   });
   // Integration tests scope all work to synthetic owners and never run global retention.
-  if (testOwnerId) return { processed, claimed: claimed.length };
+  if (testOwnerId || target) return { processed, claimed: claimed.length };
   // Bounded retention work at most once per day, not an unbounded global sweep.
   await store.schedulerState.upsert({
     where: { id: "retention" },

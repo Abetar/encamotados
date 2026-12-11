@@ -1,0 +1,15 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+const fake = vi.hoisted(() => ({ find: vi.fn(), tick: vi.fn(), reconcile: vi.fn() }));
+vi.mock('../src/lib/db', () => ({ db: { reminder: { findFirst: fake.find } } }));
+vi.mock('../src/lib/reminder-worker', () => ({ runReminderTick: fake.tick }));
+vi.mock('../src/lib/reminder-scheduler', () => ({ reconcileReminderSchedules: fake.reconcile }));
+vi.mock('../src/lib/push-server', () => ({ pushConfiguration: () => ({}) }));
+import { POST } from '../src/app/api/internal/reminders/wake/route';
+const secret = 's'.repeat(40);
+const request = (body: unknown, token = secret) => new Request('https://app.example/api/internal/reminders/wake', { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+beforeEach(() => { vi.clearAllMocks(); vi.stubEnv('QSTASH_CALLBACK_SECRET', secret); vi.stubEnv('REMINDER_RUNNER_ENABLED', 'true'); fake.find.mockResolvedValue({ ownerId: 'u' }); fake.reconcile.mockResolvedValue({ failed: 0 }); });
+it('no acepta CRON_SECRET en lugar del secreto dedicado', async () => { vi.stubEnv('CRON_SECRET', 'other'); expect((await POST(request({ reminderId: 'r', version: 1 }, 'other'))).status).toBe(401); expect(fake.find).not.toHaveBeenCalled(); });
+it('valida cuerpo y no acepta propietarios enviados por cliente', async () => { expect((await POST(request({ reminderId: 'r', version: 1, ownerId: 'other' }))).status).toBe(400); expect(fake.find).not.toHaveBeenCalled(); });
+it('una versión obsoleta/eliminada es un no-op exitoso', async () => { fake.find.mockResolvedValue(null); expect((await POST(request({ reminderId: 'r', version: 1 }))).status).toBe(204); expect(fake.tick).not.toHaveBeenCalled(); });
+it('limita ejecución a id/version y cuenta obtenida de DB', async () => { expect((await POST(request({ reminderId: 'r', version: 2 }))).status).toBe(200); expect(fake.tick).toHaveBeenCalledWith(expect.anything(), undefined, expect.any(Date), 'u', { reminderId: 'r', version: 2 }); });
+it('un fallo temporal permite reintento de QStash', async () => { fake.reconcile.mockResolvedValue({ failed: 1 }); expect((await POST(request({ reminderId: 'r', version: 2 }))).status).toBe(503); });

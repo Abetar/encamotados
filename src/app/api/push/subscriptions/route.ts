@@ -1,3 +1,4 @@
+import { scheduleAfterMutation } from '@/lib/scheduler-after';
 import { z } from 'zod';
 import { db } from '@/lib/db';
 import { authorizeMutation, readBody } from '@/lib/http';
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
       await tx.scheduleRefresh.upsert({ where: { ownerId: auth.userId! }, create: { ownerId: auth.userId! }, update: { cursor: null } });
       return 200;
     });
-    return result === 200 ? Response.json({ ok: true }) : Response.json({ error: 'Revoca dispositivos antiguos o desactiva esta suscripción antes de cambiar de cuenta.' }, { status: result });
+    if (result === 200) scheduleAfterMutation(auth.userId!); return result === 200 ? Response.json({ ok: true }) : Response.json({ error: 'Revoca dispositivos antiguos o desactiva esta suscripción antes de cambiar de cuenta.' }, { status: result });
   } catch { return Response.json({ error: 'No pudimos registrar el dispositivo' }, { status: 503 }); }
 }
 export async function DELETE(request: Request) {

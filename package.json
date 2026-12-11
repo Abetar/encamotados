@@ -14,7 +14,8 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "push:keys": "node scripts/push-keys.mjs",
-    "test:core-postgres": "node --env-file=.env tests/run-core-postgres.mjs"
+    "test:core-postgres": "node --env-file=.env tests/run-core-postgres.mjs",
+    "scheduler:secret": "node scripts/scheduler-secret.mjs"
   },
   "dependencies": {
     "@js-temporal/polyfill": "^0.5.1",
@@ -38,6 +39,6 @@
     "prisma": "^6.19.0",
     "tailwindcss": "^4.0.0",
     "typescript": "^5.9.0",
-    "vitest": "^3.2.0"
+    "vitest": "^5.1.2"
   }
 }

@@ -112,7 +112,7 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false 
       startRefresh(() => router.refresh());
       return true;
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Revisa tu conexión e inténtalo de nuevo');
+      setError(reason instanceof TypeError ? 'No pudimos conectar. Conservamos tu captura; puedes reintentar.' : reason instanceof Error ? reason.message : 'Revisa tu conexión e inténtalo de nuevo');
       return false;
     } finally { submitting.current = false; setBusy(false); }
   }
@@ -132,7 +132,7 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false 
       setCaptureOpen(false);
       setCaptureSource('text'); setCaptureRepeat(null);
       setCaptureOverrides({});
-      setNotice(task.timing?.reminderRequested ? 'Anotado. La solicitud se conserva, pero todavía no se programan avisos.' : 'Anotado. Una cosa menos en la cabeza.');
+      setNotice(task.timing?.reminderRequested ? 'Anotado. Revisa el estado del aviso en tu pendiente.' : 'Anotado. Una cosa menos en la cabeza.');
       captureRef.current?.focus();
     }
   }
@@ -201,7 +201,7 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false 
         <div className="everyday-feedback" aria-live="polite" role="status">{notice && <span><Check size={16} />{notice}</span>}</div>
         {error && <p role="alert" className="alert">{error}</p>}
 
-        {!deliveryReady && tasks.some(task => task.reminders?.some(row => row.state === 'PENDING')) && <p className="reminder-setup-note">Avisos guardados. Falta activar los envíos del servidor en Preferencias.</p>}
+        {!deliveryReady && tasks.some(task => task.reminders?.some(row => row.state === 'PENDING')) && <p className="reminder-setup-note">Avisos guardados. Falta configurar el servicio de envío. En Preferencias puedes revisar tus dispositivos.</p>}
         <ViewTabs value={view} onChange={setView} todayCount={selectTasks(tasks, 'today', today).length} />
 
         <section aria-label={copy.nav[view]} aria-busy={pending}>

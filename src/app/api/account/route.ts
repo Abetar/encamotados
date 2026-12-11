@@ -1,3 +1,4 @@
+import { scheduleAfterMutation } from '@/lib/scheduler-after';
 import { z } from 'zod';
 import { db } from '@/lib/db';
 import { authorizeMutation, readBody } from '@/lib/http';
@@ -18,7 +19,7 @@ export async function PATCH(request: Request) {
     const parsed = preferences.safeParse(await readBody(request));
     if (!parsed.success) return Response.json({ error: 'Zona horaria inválida' }, { status: 400 });
     await db.$transaction(async tx => { await tx.user.update({ where: { id: auth.userId }, data: parsed.data }); await tx.scheduleRefresh.upsert({ where: { ownerId: auth.userId! }, create: { ownerId: auth.userId! }, update: { cursor: null } }); });
-    return Response.json({ ok: true });
+    scheduleAfterMutation(auth.userId!); return Response.json({ ok: true });
   } catch { return Response.json({ error: 'No pudimos guardar tus preferencias' }, { status: 400 }); }
 }
 export async function DELETE(request: Request) {

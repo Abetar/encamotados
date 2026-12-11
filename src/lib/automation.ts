@@ -13,6 +13,7 @@ export const repeatSchema = z.object({ frequency: z.enum(['DAILY', 'WEEKLY', 'MO
 export type RepeatSpec = z.infer<typeof repeatSchema>;
 export const reminderChoiceSchema = z.discriminatedUnion('mode', [z.object({ mode: z.literal('AUTO') }).strict(), z.object({ mode: z.literal('OFF') }).strict(), z.object({ mode: z.literal('AT'), at: z.string().datetime({ offset: true }) }).strict(), z.object({ mode: z.literal('LOCAL'), day: civilDay, time: hhmm }).strict()]);
 export type ReminderChoice = z.infer<typeof reminderChoiceSchema>;
+export const seriesReminderSchema = z.object({ mode: z.enum(['MANUAL', 'OFF', 'INHERIT']), at: z.string().datetime().nullable(), anchor: civilDay });
 export const repeatNames = { DAILY: 'Cada día', WEEKLY: 'Cada semana', MONTHLY: 'Cada mes', YEARLY: 'Cada año' };
 
 // Adapter for expressions already emitted by the parser; no new semantic rules.
