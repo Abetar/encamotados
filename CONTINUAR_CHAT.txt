@@ -24,3 +24,5 @@ Operación adicional activada0MXN; QStashFree1000intentos/día y7d. Respaldo48/d
 Pendiente para lanzamiento: configuración externa/dominio/plan; respaldo consentido; entrega real con app cerrada y dos dispositivos; E2E de dos cuentas, logout/exportación/eliminación; PWA instalada y micrófono real; privacidad definitiva; avisos Prisma. Lista aún carga tareas propias completas (paginación para alto volumen pendiente). No afirmar Android físico/E2E por mocks o viewport. No publicar sin autorización.
 
 Siguiente paso: checklist de docs/WEB_RELEASE.md; pedir al usuario solo decisiones/credenciales mediante entorno privado cuando realmente se necesiten. No volver a investigar o reconstruir módulos completados.
+
+UX 2026-12-10: preferencias ahora con tarjetas y controles coherentes; WelcomeSplash/CamoteLoader SVG, saludo solo en carga, hero retirado y entradas suaves. Usuario autoriza publicar esta UX. Base remota7bb1415; sin cambios de negocio. Ver CHANGELOG para cierre de build/push.

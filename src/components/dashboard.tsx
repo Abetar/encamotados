@@ -2,6 +2,7 @@
 import type { RepeatSpec } from '@/lib/automation';
 import { RepeatControls } from './repeat-controls';
 import { TaskScheduleDialog } from './task-schedule-dialog';
+import { WelcomeSplash } from './welcome-splash';
 
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
@@ -60,7 +61,7 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false 
     return left < 0 && right < 0 ? 0 : left < 0 ? -1 : right < 0 ? 1 : left - right;
   });
   const availableCategories = [...new Set<string>([...categories, ...tasks.map(task => task.category)])];
-  const openCount = tasks.filter(task => task.status === 'OPEN').length;
+
   const interpretation = interpretTask(title, timezone);
   const capturePreview = useMemo(() => runCapture({ source: 'text', text: title, timezone }), [title, timezone]);
   const submitting = useRef(false);
@@ -162,6 +163,7 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false 
 
   return (
     <div className="everyday-app">
+      <WelcomeSplash name={name}/>
       <header className="everyday-header">
         <Brand />
         <div className="everyday-header-actions">
@@ -171,11 +173,7 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false 
       </header>
 
       <main id="main" className="everyday-main">
-        <section className="everyday-greeting">
-          <p>Hola, {name} <span aria-hidden="true">☀</span></p>
-          <h1>Todo fuera de tu cabeza<span>.</span></h1>
-          <p>{openCount === 0 ? 'Empieza por eso que no quieres olvidar.' : `${openCount} ${openCount === 1 ? 'pendiente. Vamos' : 'pendientes. Vamos'} de uno en uno.`}</p>
-        </section>
+        <h1 className="sr-only">Mis pendientes</h1>
 
         <CaptureSurface open={captureOpen} onOpenChange={setCaptureOpen} busy={pending} dictating={dictating} otherDialog={Boolean(review || editing || scheduleEditor)}>
         <form className="capture-bubble" onSubmit={quickCapture}>
@@ -218,7 +216,7 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false 
           {!showFilters && (category || query) && <button className="active-filter-summary" onClick={() => setShowFilters(true)}>Filtros activos: {[category, query].filter(Boolean).join(' · ')} · Editar</button>}
 
           <div key={view} className="task-view-content">{filtered.length === 0 ? <EmptyState view={view} filtered={Boolean(query || category)} hasTasks={tasks.length > 0} onCapture={() => { setCaptureOpen(true); captureRef.current?.focus(); }} /> : <ul className="pending-bubbles">
-            {filtered.map(task => <li key={task.id} className={`pending-bubble ${task.status === 'DONE' ? 'is-done' : ''} ${arrivals.includes(task.id) ? 'bubble-fresh' : ''}`}>
+            {filtered.map((task, index) => <li key={task.id} style={{ animationDelay: `${Math.min(index, 7) * 35}ms` }} className={`pending-bubble ${task.status === 'DONE' ? 'is-done' : ''} ${arrivals.includes(task.id) ? 'bubble-fresh' : ''}`}>
               <button disabled={pending} className="bubble-check" aria-label={task.status === 'DONE' ? `Reabrir ${task.title}` : `Completar ${task.title}`} onClick={async () => {
                 if (await mutate(`/api/tasks/${task.id}`, 'PATCH', { status: task.status === 'DONE' ? 'OPEN' : 'DONE' })) setNotice(task.status === 'DONE' ? 'Pendiente reabierto.' : 'Una menos, vámonos.');
               }}><span>{task.status === 'DONE' && <Check size={16} />}</span></button>

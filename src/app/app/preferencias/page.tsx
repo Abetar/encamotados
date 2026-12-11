@@ -1,3 +1,5 @@
+import { Brand } from '@/components/brand';
+import { ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getSession } from '@/lib/auth';
@@ -11,5 +13,5 @@ export default async function Settings() {
   const session = await getSession();
   if (!session?.user.id) redirect('/acceso');
   const user = await db.user.findUniqueOrThrow({ where: { id: session.user.id }, select: { timezone: true, email: true } });
-  return <main id="main" className="settings"><Link href="/app" className="text-button purple">Mis pendientes</Link><Theme/><h1>Tu espacio, a tu manera.</h1><p>{user.email}</p><Preferences timezone={user.timezone}/><section><h2>Tu sesión</h2><LogoutButton/></section></main>;
+  return <div className="preferences-page"><header className="everyday-header"><Brand/><Theme/></header><main id="main" className="settings"><Link href="/app" className="settings-back"><ArrowLeft size={17}/>Mis pendientes</Link><div className="settings-intro"><p className="settings-eyebrow">A TU MANERA</p><h1>Un espacio que va contigo<span>.</span></h1><p>{user.email}</p></div><Preferences timezone={user.timezone}/><section className="settings-session"><span>Hasta aquí por ahora</span><LogoutButton/></section></main></div>;
 }

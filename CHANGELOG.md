@@ -165,3 +165,6 @@
 - Integraciones Neon:6 core/scheduler y1 batch aprobadas; transporte simulado. Unitarias286 aprobadas en primera regresión. Resultado final de build y regresión en HANDOFF.
 
 Cierre: build final Webpack/TypeScript aprobados,286 pruebas unitarias/mocks y7 integraciones DB separadas. Repetida integración scheduler/snooze con Vitest5 tras último ajuste. Fetch remoto confirmado0detrás/6delante; sin upstream/push. diff--check corregido.
+
+## 2026-12-10 — UX y bienvenida
+Preferencias con tarjetas, controles alineados y detalles progresivos; camote SVG animado en carga/bienvenida, retiro del hero permanente para elevar captura/lista y entradas suaves/escalonadas. Reduced-motion respetado. Sin cambios de negocio/esquema. QA de preferencias desktop/móvil390px, sin guardar ni activar permisos; fixture retirada.286 pruebas y TypeScript aprobados; Build Webpack aprobado, sin rutas QA; tipo generado residual retirado. Publicación autorizada por usuario mediante push a master y pipeline Vercel.

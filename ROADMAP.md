@@ -142,3 +142,5 @@ Siguiente iteración: aceptación de captura y acciones con sesión y Android re
 - [ ] Configuración externa y aceptación real QStash/Web Push/PWA/OAuth según docs/WEB_RELEASE.md.
 - [ ] Resolver cuatro avisos altos Prisma6 antes de cierre de seguridad comercial; privacidad definitiva y plan de lanzamiento.
 - [ ] Autorizar push/despliegue tras aceptación. Android/TWA excluido de esta etapa; las listas históricas no autorizan ampliar alcance.
+
+- [x] UX preferencias, bienvenida camote y entradas animadas; QA desktop/móvil y build/286pruebas aprobados. Publicación UX autorizada2026-12-10.

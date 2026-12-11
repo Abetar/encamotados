@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { preferencesOf, type ReminderPreferences } from '@/lib/automation';
 import { revokeLocalPush } from '@/lib/push-client';
+import { Bell } from 'lucide-react';
 type Config = { preferences: ReminderPreferences; devices: Array<{ id: string; label: string; createdAt: string }>; publicKey: string | null; runnerConfigured: boolean };
 export function NotificationPreferences() {
   const [config, setConfig] = useState<Config | null>(null), [prefs, setPrefs] = useState(preferencesOf(null));
@@ -23,18 +24,18 @@ export function NotificationPreferences() {
     if (!response.ok) { await subscription.unsubscribe(); throw new Error((await response.json()).error); }
     await load(); setMessage('Dispositivo registrado. La entrega depende del ejecutor y del navegador.');
   }
-  return <section><h2>Recordatorios y dispositivos</h2><p>Activa avisos si quieres que te acompañemos con lo pendiente. El permiso se pide solo al pulsar el botón.</p>
+  return <section className="settings-card"><div className="settings-card-heading"><span className="settings-symbol" aria-hidden="true"><Bell size={21}/></span><div><h2>Un recordatorio a tiempo</h2><p>Elige cómo quieres que te acompañemos.</p></div></div><p className="settings-help">Los avisos se activan solo cuando tú lo decides.</p>
     {!supported && <p>Este navegador no ofrece Web Push. Los pendientes siguen disponibles.</p>}
     {config && (!config.publicKey || !config.runnerConfigured) && <p className="alert">La programación se guarda, pero falta configurar los envíos o el ejecutor del servidor. Todavía no se garantiza entrega.</p>}
     <div className="dialog-actions"><button className="button secondary" disabled={busy || !supported || !config?.publicKey || permission === 'denied'} onClick={() => void action(enable)}>Activar en este dispositivo</button><button className="text-button" disabled={busy || !supported} onClick={() => void action(async () => { await revokeLocalPush(); await load(); setMessage('Avisos desactivados en este dispositivo.'); })}>Desactivar aquí</button></div>
     {permission === 'denied' && <p>El permiso está bloqueado; puedes cambiarlo en la configuración del sitio. No volveremos a pedirlo automáticamente.</p>}
-    <form onSubmit={event => { event.preventDefault(); void action(async () => { const response = await fetch('/api/notifications/settings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(prefs) }); if (!response.ok) throw new Error((await response.json()).error); await load(); setMessage('Preferencias guardadas. Se recalcularán los próximos avisos.'); }); }}><fieldset disabled={busy || !config} className="review-fieldset">
+    <details className="settings-advanced"><summary>Personalizar mis recordatorios</summary><form onSubmit={event => { event.preventDefault(); void action(async () => { const response = await fetch('/api/notifications/settings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(prefs) }); if (!response.ok) throw new Error((await response.json()).error); await load(); setMessage('Preferencias guardadas. Se recalcularán los próximos avisos.'); }); }}><fieldset disabled={busy || !config} className="review-fieldset">
       <label className="check-option"><input type="checkbox" checked={prefs.automatic} onChange={e => setPrefs({ ...prefs, automatic: e.target.checked })}/>Recordarme automáticamente los pendientes con fecha</label>
       <div className="form-grid"><label>Anticipación (minutos)<input type="number" min={0} max={10080} value={prefs.leadMinutes} onChange={e => setPrefs({ ...prefs, leadMinutes: +e.target.value })}/></label><label>Hora si solo hay fecha<input type="time" value={prefs.defaultTime} onChange={e => setPrefs({ ...prefs, defaultTime: e.target.value })}/></label></div>
       <label className="check-option"><input type="checkbox" checked={prefs.quietEnabled} onChange={e => setPrefs({ ...prefs, quietEnabled: e.target.checked })}/>Respetar horario de silencio</label>
       {prefs.quietEnabled && <div className="form-grid"><label>Desde<input type="time" value={prefs.quietStart} onChange={e => setPrefs({ ...prefs, quietStart: e.target.value })}/></label><label>Hasta<input type="time" value={prefs.quietEnd} onChange={e => setPrefs({ ...prefs, quietEnd: e.target.value })}/></label></div>}
       <label className="check-option"><input type="checkbox" checked={prefs.showContent} onChange={e => setPrefs({ ...prefs, showContent: e.target.checked })}/>Mostrar el título del pendiente en la notificación</label><p className="muted">Los avisos en silencio se trasladan al final de esa franja. Una hora aproximada o ambigua requiere elegir un aviso manual. El dispositivo puede retrasar la entrega.</p><button className="button primary">Guardar recordatorios</button>
-    </fieldset></form>
+    </fieldset></form></details>
     {config?.devices.length ? <details><summary>Dispositivos registrados ({config.devices.length}/5)</summary>{config.devices.map(device => <p key={device.id}>{device.label} <button className="text-button" disabled={busy} onClick={() => void action(async () => { const response = await fetch('/api/push/subscriptions', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: device.id }) }); if (!response.ok) throw new Error('No pudimos revocarlo.'); await load(); })}>Revocar</button></p>)}</details> : null}
     <p role="status">{message}</p>
   </section>;
