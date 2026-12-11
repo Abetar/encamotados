@@ -168,3 +168,7 @@ Cierre: build final Webpack/TypeScript aprobados,286 pruebas unitarias/mocks y7 
 
 ## 2026-12-10 — UX y bienvenida
 Preferencias con tarjetas, controles alineados y detalles progresivos; camote SVG animado en carga/bienvenida, retiro del hero permanente para elevar captura/lista y entradas suaves/escalonadas. Reduced-motion respetado. Sin cambios de negocio/esquema. QA de preferencias desktop/móvil390px, sin guardar ni activar permisos; fixture retirada.286 pruebas y TypeScript aprobados; Build Webpack aprobado, sin rutas QA; tipo generado residual retirado. Publicación autorizada por usuario mediante push a master y pipeline Vercel.
+
+## 2026-12-11 — Orden y animaciones de pendientes
+Orden permanente por createdAt descendente, sin prioridad/fecha que desplace nuevas al final. Creación con aparición suave arriba; completar confirma visualmente y contrae la fila, eliminar desliza y contrae tras éxito del servidor. Reduced-motion evita desplazamientos. Sin cambios de esquema ni recordatorios. Publicación solicitada por usuario.
+Validación:287 pruebas unitarias/mocks aprobadas, TypeScript y build Webpack aprobados. Sin pruebas DB adicionales (sin cambios de persistencia).

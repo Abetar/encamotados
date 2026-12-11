@@ -3,6 +3,7 @@ import type { RepeatSpec } from '@/lib/automation';
 import { RepeatControls } from './repeat-controls';
 import { TaskScheduleDialog } from './task-schedule-dialog';
 import { WelcomeSplash } from './welcome-splash';
+import { animateTaskExit } from '@/lib/task-motion';
 
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
@@ -56,10 +57,7 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false 
   const [captureSource, setCaptureSource] = useState<'text' | 'dictation'>('text');
   const captureRef = useRef<HTMLTextAreaElement>(null);
   const pending = busy || refreshing;
-  const filtered = selectTasks(tasks, view, today, query).filter(task => !category || task.category === category).sort((a, b) => {
-    const left = arrivals.indexOf(a.id), right = arrivals.indexOf(b.id);
-    return left < 0 && right < 0 ? 0 : left < 0 ? -1 : right < 0 ? 1 : left - right;
-  });
+  const filtered = selectTasks(tasks, view, today, query).filter(task => !category || task.category === category);
   const availableCategories = [...new Set<string>([...categories, ...tasks.map(task => task.category)])];
 
   const interpretation = interpretTask(title, timezone);
@@ -98,6 +96,11 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false 
       if (!response.ok) {
         const data = await response.json();
         throw new Error(data.error ?? 'No pudimos guardar el cambio');
+      }
+      const completing = method === 'PATCH' && body && typeof body === 'object' && 'status' in body && body.status === 'DONE' && tasks.some(task => task.id === url.split('/').pop() && task.status === 'OPEN');
+      if (method === 'DELETE' || completing) {
+        setEditing(null); setScheduleEditor(null);
+        await animateTaskExit(url.split('/').pop()!, completing ? 'complete' : 'delete').catch(() => {});
       }
       if (method === 'POST') {
         const created = await response.json();
@@ -216,7 +219,7 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false 
           {!showFilters && (category || query) && <button className="active-filter-summary" onClick={() => setShowFilters(true)}>Filtros activos: {[category, query].filter(Boolean).join(' · ')} · Editar</button>}
 
           <div key={view} className="task-view-content">{filtered.length === 0 ? <EmptyState view={view} filtered={Boolean(query || category)} hasTasks={tasks.length > 0} onCapture={() => { setCaptureOpen(true); captureRef.current?.focus(); }} /> : <ul className="pending-bubbles">
-            {filtered.map((task, index) => <li key={task.id} style={{ animationDelay: `${Math.min(index, 7) * 35}ms` }} className={`pending-bubble ${task.status === 'DONE' ? 'is-done' : ''} ${arrivals.includes(task.id) ? 'bubble-fresh' : ''}`}>
+            {filtered.map((task, index) => <li key={task.id} data-task-id={task.id} style={{ animationDelay: `${Math.min(index, 7) * 35}ms` }} className={`pending-bubble ${task.status === 'DONE' ? 'is-done' : ''} ${arrivals.includes(task.id) ? 'bubble-fresh' : ''}`}>
               <button disabled={pending} className="bubble-check" aria-label={task.status === 'DONE' ? `Reabrir ${task.title}` : `Completar ${task.title}`} onClick={async () => {
                 if (await mutate(`/api/tasks/${task.id}`, 'PATCH', { status: task.status === 'DONE' ? 'OPEN' : 'DONE' })) setNotice(task.status === 'DONE' ? 'Pendiente reabierto.' : 'Una menos, vámonos.');
               }}><span>{task.status === 'DONE' && <Check size={16} />}</span></button>

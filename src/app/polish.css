@@ -55,3 +55,9 @@
 @keyframes splash-away{to{opacity:0;visibility:hidden}}
 @media(max-width:640px){.settings{padding:8px 20px 40px}.settings-intro{margin:22px 0 26px}.settings .settings-card{padding:22px 20px;border-radius:23px}.settings-inline-card{align-items:flex-start;flex-direction:column}.settings-form-footer{flex-wrap:wrap}.settings .form-grid{grid-template-columns:1fr}.everyday-main{padding-top:12px}}
 @media(prefers-reduced-motion:reduce){.preferences-page *,.camote-loading *,.welcome-splash{animation:none!important;transition:none!important}.welcome-splash{display:none}}
+.pending-bubble[data-leaving]{overflow:hidden;pointer-events:none}
+.pending-bubble[data-leaving=complete] .bubble-check>span{background:var(--green);border-color:var(--green);color:var(--bg)}
+.pending-bubble[data-leaving=complete] .bubble-check>span::after{content:'✓';font-size:14px}
+.pending-bubble[data-leaving=complete] .bubble-content strong{text-decoration:line-through;text-decoration-color:var(--green)}
+.pending-bubble.bubble-fresh{animation:task-pop-in .48s cubic-bezier(.2,.85,.25,1.12) backwards,bubble-glow .95s ease-out}
+@keyframes task-pop-in{from{opacity:0;transform:translateY(-14px) scale(.94)}65%{opacity:1;transform:translateY(2px) scale(1.015)}to{opacity:1;transform:none}}

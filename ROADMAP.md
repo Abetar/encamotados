@@ -144,3 +144,5 @@ Siguiente iteración: aceptación de captura y acciones con sesión y Android re
 - [ ] Autorizar push/despliegue tras aceptación. Android/TWA excluido de esta etapa; las listas históricas no autorizan ampliar alcance.
 
 - [x] UX preferencias, bienvenida camote y entradas animadas; QA desktop/móvil y build/286pruebas aprobados. Publicación UX autorizada2026-12-10.
+
+- [x] Nuevos pendientes primero y animaciones de creación/finalización/eliminación con reduced-motion (2026-12-11).

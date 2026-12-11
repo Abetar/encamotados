@@ -75,3 +75,5 @@ Verificaciones cerradas:286 pruebas unitarias/mocks;7 integraciones Neon separad
 ## UX autorizada para producción — 2026-12-10
 Preferencias rediseñadas con tarjetas/interruptores y opciones plegables. WelcomeSplash/CamoteLoader y polish.css: saludo durante introducción<1s, hero retirado, captura más arriba y entradas suaves/escalonadas con reduced-motion. Sin dependencias nuevas ni cambios de negocio. QA visual preferencias desktop/móvil390px aprobada (fixture retirada, sin guardados);286 pruebas/TypeScript aprobados. Usuario autoriza commit/push/producción de esta UX. Base remota7bb1415 ya sincronizada antes de editar.
 Build final Webpack/TypeScript y286 pruebas aprobados; QA retirada. Se publica únicamente el commit UX por autorización explícita; verificar estado Vercel del nuevo HEAD.
+
+UX2026-12-11: TaskDTO incluye createdAt ISO para orden descendente persistente; removido el comparador que enviaba arrivals al final. task-motion.ts ejecuta salida WAAPI tras mutación confirmada, cierra diálogo para verla y respeta reduced-motion. Nuevas filas aparecen arriba con pop suave. Sin cambios DB. Publicación explícitamente autorizada.

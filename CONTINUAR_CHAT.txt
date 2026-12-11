@@ -26,3 +26,5 @@ Pendiente para lanzamiento: configuración externa/dominio/plan; respaldo consen
 Siguiente paso: checklist de docs/WEB_RELEASE.md; pedir al usuario solo decisiones/credenciales mediante entorno privado cuando realmente se necesiten. No volver a investigar o reconstruir módulos completados.
 
 UX 2026-12-10: preferencias ahora con tarjetas y controles coherentes; WelcomeSplash/CamoteLoader SVG, saludo solo en carga, hero retirado y entradas suaves. Usuario autoriza publicar esta UX. Base remota7bb1415; sin cambios de negocio. Ver CHANGELOG para cierre de build/push.
+
+2026-12-11: pendientes nuevos primero por createdAt; animaciones confirmadas de creación/completar/eliminar. task-motion.ts y CSSpolish; sin migraciones. Usuario solicita push a producción al finalizar.

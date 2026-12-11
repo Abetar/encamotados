@@ -31,6 +31,7 @@ export const taskPatch = z.object({
   reminder: reminderChoiceSchema.optional(), repeat: repeatSchema.nullable().optional(), followUpOn: civilDay.nullable().optional(),
 }).strict().refine(value => Object.keys(value).length > 0);
 export type TaskDTO = {
+  createdAt?: string;
   id: string; title: string; description: string; status: 'OPEN' | 'DONE'; priority: 'LOW' | 'NORMAL' | 'HIGH';
   category: string; dueOn: string | null; plannedOn: string | null; estimateMinutes: number | null;
   timing?: TaskTiming | null;
@@ -51,5 +52,5 @@ export function selectTasks(tasks: TaskDTO[], view: string, today: string, query
     if (view === 'overdue' && (!task.dueOn || task.dueOn >= today)) return false;
     if (view === 'inbox' && (task.dueOn || task.plannedOn)) return false;
     return `${task.title} ${task.description} ${task.category}`.toLocaleLowerCase('es').includes(query.toLocaleLowerCase('es'));
-  }).sort((a,b) => ({ HIGH: 0, NORMAL: 1, LOW: 2 }[a.priority] - { HIGH: 0, NORMAL: 1, LOW: 2 }[b.priority]) || (a.dueOn ?? '9999').localeCompare(b.dueOn ?? '9999'));
+  }).sort((a,b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
 }
