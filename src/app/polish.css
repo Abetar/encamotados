@@ -9,6 +9,8 @@
 .settings-intro>p:last-child{font-size:.85rem;overflow-wrap:anywhere;margin:0}
 .settings-stack{display:grid;gap:16px}
 .settings .settings-card{margin:0;padding:26px;border:1px solid var(--line);border-radius:26px;background:var(--bg);animation:surface-enter .45s ease-out both}
+.settings .settings-card{position:relative}
+.settings .settings-card:has(.pill-select-trigger[aria-expanded=true]){z-index:40}
 .settings-stack>.settings-card:nth-child(2){animation-delay:60ms}.settings-stack>.settings-card:nth-child(3){animation-delay:110ms}.settings-stack>.settings-card:nth-child(4){animation-delay:150ms}
 .settings-card-heading{display:flex;align-items:center;gap:14px;margin-bottom:24px}
 .settings-symbol{width:44px;height:44px;flex-shrink:0;display:grid;place-items:center;font-size:1.65rem;color:var(--purple);background:var(--soft);border-radius:16px}

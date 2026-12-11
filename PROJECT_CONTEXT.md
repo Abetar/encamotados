@@ -77,3 +77,5 @@ Preferencias rediseñadas con tarjetas/interruptores y opciones plegables. Welco
 Build final Webpack/TypeScript y286 pruebas aprobados; QA retirada. Se publica únicamente el commit UX por autorización explícita; verificar estado Vercel del nuevo HEAD.
 
 UX2026-12-11: TaskDTO incluye createdAt ISO para orden descendente persistente; removido el comparador que enviaba arrivals al final. task-motion.ts ejecuta salida WAAPI tras mutación confirmada, cierra diálogo para verla y respeta reduced-motion. Nuevas filas aparecen arriba con pop suave. Sin cambios DB. Publicación explícitamente autorizada.
+
+Fix UX2026-12-11: polish.css eleva tarjeta con PillSelect abierto mediante :has/aria-expanded y position relative. Evita que animaciones de tarjetas oculten el menú. Solo CSS; usuario autoriza push.

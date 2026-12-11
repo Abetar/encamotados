@@ -172,3 +172,7 @@ Preferencias con tarjetas, controles alineados y detalles progresivos; camote SV
 ## 2026-12-11 — Orden y animaciones de pendientes
 Orden permanente por createdAt descendente, sin prioridad/fecha que desplace nuevas al final. Creación con aparición suave arriba; completar confirma visualmente y contrae la fila, eliminar desliza y contrae tras éxito del servidor. Reduced-motion evita desplazamientos. Sin cambios de esquema ni recordatorios. Publicación solicitada por usuario.
 Validación:287 pruebas unitarias/mocks aprobadas, TypeScript y build Webpack aprobados. Sin pruebas DB adicionales (sin cambios de persistencia).
+
+## 2026-12-11 — Dropdown sobre tarjetas
+Corregido apilamiento de Preferencias: la tarjeta cuyo selector está abierto se eleva sobre las demás, incluso durante su animación. Solo CSS; sin cambios de datos o lógica. Publicación solicitada por usuario.
+Build final Webpack y TypeScript aprobados. No se repite suite de negocio: cambio exclusivamente CSS.
