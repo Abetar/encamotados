@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Mic, Square, X } from 'lucide-react';
 import type { RecognitionConstructor } from '@/lib/speech';
-import { createSpeechSession } from '@/lib/speech-session';
+import { bindSpeechLifecycle, createSpeechSession } from '@/lib/speech-session';
 
 const errors: Record<string, string> = {
   'not-allowed': 'El navegador bloqueó la entrada de voz (not-allowed). Revisa el permiso de este sitio y el acceso al micrófono en el sistema. Puedes seguir escribiendo.',
@@ -13,10 +13,12 @@ const errors: Record<string, string> = {
   'no-speech': 'No recibimos más voz. Conservamos tu texto; puedes volver a dictar.',
   aborted: 'El dictado se interrumpió. Conservamos el texto para que lo revises.',
   'start-failed': 'No se pudo iniciar el dictado. Puedes volver a intentarlo o continuar escribiendo.',
+  background: 'Pausamos el dictado al salir de la app. Tu texto sigue aquí; toca el micrófono para empezar de nuevo.',
 };
 export function DictationButton({ disabled, baseText, onComplete, onText, onActiveChange }: { disabled: boolean; baseText: string; onComplete: (text: string, review: boolean) => void; onText?: (text: string) => void; onActiveChange: (active: boolean) => void }) {
   const [supported, setSupported] = useState<boolean | null>(null);
   const [active, setActive] = useState(false), [preview, setPreview] = useState(''), [message, setMessage] = useState('');
+  const [ready, setReady] = useState(false);
   const session = useRef<ReturnType<typeof createSpeechSession> | null>(null);
   const constructor = useRef<RecognitionConstructor | null>(null);
   const callbacks = useRef({ onComplete, onText, onActiveChange });
@@ -25,15 +27,20 @@ export function DictationButton({ disabled, baseText, onComplete, onText, onActi
     const browser = window as Window & { SpeechRecognition?: RecognitionConstructor; webkitSpeechRecognition?: RecognitionConstructor };
     constructor.current = browser.SpeechRecognition ?? browser.webkitSpeechRecognition ?? null;
     setSupported(Boolean(constructor.current));
-    return () => { session.current?.dispose(); session.current = null; };
+    const unbind = bindSpeechLifecycle(() => {
+      session.current?.suspend(); session.current = null;
+      setActive(false); setReady(false); setPreview(''); callbacks.current.onActiveChange(false);
+    });
+    return () => { unbind(); session.current?.dispose(); session.current = null; };
   }, []);
   function start() {
     if (!constructor.current || session.current || disabled) return;
-    setMessage(''); setPreview('');
+    setMessage(''); setPreview(''); setReady(false);
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     try {
       session.current = createSpeechSession(constructor.current, {
         baseText, continuous: !ios,
+        onReady: () => setReady(true),
         onActive: value => { if (!value) session.current = null; setActive(value); callbacks.current.onActiveChange(value); },
         onText: text => { setPreview(text); callbacks.current.onText?.(text); },
         onEnd: (text, review) => { setPreview(''); callbacks.current.onComplete(text, review); },
@@ -43,11 +50,11 @@ export function DictationButton({ disabled, baseText, onComplete, onText, onActi
     } catch { session.current?.dispose(); session.current = null; setActive(false); callbacks.current.onActiveChange(false); setMessage(errors['start-failed']); }
   }
   return <div className="dictation-controls">
-    <button type="button" className={`icon-button ${active ? 'dictation-active' : ''}`} disabled={disabled || supported !== true} aria-label={active ? 'Terminar dictado' : 'Dictar pendiente (beta)'} aria-pressed={active} aria-describedby="dictation-privacy dictation-beta-note" title="Beta: seguimos mejorando la interpretación de los pendientes" onClick={event => { if (active) session.current?.stop(); else { event.currentTarget.closest('form')?.querySelector('textarea')?.blur(); start(); } }}>{active ? <Square size={19}/> : <Mic size={21}/>}<span className="dictation-beta" aria-hidden="true">Beta</span></button>
+    <button type="button" className={`icon-button ${active ? 'dictation-active' : ''}`} disabled={disabled || supported !== true} aria-label={active ? (ready ? 'Terminar dictado' : 'Cancelar inicio del dictado') : 'Dictar pendiente (beta)'} aria-pressed={active} aria-describedby="dictation-privacy dictation-beta-note" title="Beta: seguimos mejorando la interpretación de los pendientes" onClick={event => { if (active) session.current?.stop(!ready); else { event.currentTarget.closest('form')?.querySelector('textarea')?.blur(); start(); } }}>{active ? <Square size={19}/> : <Mic size={21}/>}<span className="dictation-beta" aria-hidden="true">Beta</span></button>
     {active && <button type="button" className="icon-button" aria-label="Cancelar dictado" onClick={() => session.current?.stop(true)}><X size={18}/></button>}
     <small id="dictation-privacy">{supported === false ? 'Sin dictado en este navegador. Puedes usar el micrófono de tu teclado.' : 'El dictado del navegador puede usar servicios remotos. No guardamos audio.'}</small>
     <small id="dictation-beta-note" className="dictation-beta-note">Interpretación de pendientes en beta. Seguimos mejorándola.</small>
-    {active && <p role="status" className="dictation-preview">Escuchando… {preview || 'Habla con calma. Puedes detenerlo cuando quieras.'}</p>}
+    {active && <p role="status" className="dictation-preview">{ready ? 'Escuchando…' : 'Iniciando micrófono…'} {preview || (ready ? 'Habla con calma. Puedes detenerlo cuando quieras.' : 'Espera a que el navegador confirme el inicio.')}</p>}
     {message && <p role="status" className="interpretation-hint">{message}</p>}
   </div>;
 }

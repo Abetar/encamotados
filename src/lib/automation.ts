@@ -9,6 +9,15 @@ export const reminderPreferencesSchema = z.object({
 }).strict().refine(value => !value.quietEnabled || value.quietStart !== value.quietEnd, 'El horario de silencio necesita inicio y fin distintos');
 export type ReminderPreferences = z.infer<typeof reminderPreferencesSchema>;
 export const preferencesOf = (value: unknown): ReminderPreferences => reminderPreferencesSchema.safeParse(value).data ?? reminderPreferencesSchema.parse({});
+export function reminderBlockExplanation(reason: string | null) {
+  const hints: Record<string, string> = {
+    NO_DEVICE: 'Activa los avisos de este dispositivo en Preferencias',
+    NEEDS_DAY: 'Elige un día para el aviso', NEEDS_TIME: 'Aclara la hora del aviso: mañana/tarde o formato 24 h',
+    APPROXIMATE_TIME: 'Elige una hora exacta para el aviso', INVALID_OR_AMBIGUOUS_TIME: 'Revisa la hora y la zona del aviso',
+    CONDITION_REQUIRES_REVIEW: 'Elige un aviso manual para revisar esta condición',
+  };
+  return hints[reason ?? ''] ?? 'Revisa la configuración del aviso';
+}
 export const repeatSchema = z.object({ frequency: z.enum(['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY']), interval: z.number().int().min(1).max(365).default(1), startOn: civilDay }).strict();
 export type RepeatSpec = z.infer<typeof repeatSchema>;
 export const reminderChoiceSchema = z.discriminatedUnion('mode', [z.object({ mode: z.literal('AUTO') }).strict(), z.object({ mode: z.literal('OFF') }).strict(), z.object({ mode: z.literal('AT'), at: z.string().datetime({ offset: true }) }).strict(), z.object({ mode: z.literal('LOCAL'), day: civilDay, time: hhmm }).strict()]);

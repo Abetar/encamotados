@@ -27,7 +27,7 @@ export const pushSubscriptionSchema = z
           !url.password &&
           !url.port &&
           (url.hostname === "fcm.googleapis.com" ||
-            [".push.services.mozilla.com", ".notify.windows.com"].some((host) =>
+            [".push.services.mozilla.com", ".notify.windows.com", ".push.apple.com"].some((host) =>
               url.hostname.endsWith(host),
             ))
         );

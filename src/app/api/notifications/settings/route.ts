@@ -4,11 +4,14 @@ import { getSession } from '@/lib/auth';
 import { authorizeMutation, readBody } from '@/lib/http';
 import { preferencesOf, reminderPreferencesSchema } from '@/lib/automation';
 import { pushConfiguration } from '@/lib/push-server';
+import { qstashConfiguration } from '@/lib/qstash';
+import { createHash } from 'node:crypto';
 export async function GET() { try {
   const session = await getSession();
   if (!session?.user.id) return Response.json({ error: 'Inicia sesión' }, { status: 401 });
-  const user = await db.user.findUniqueOrThrow({ where: { id: session.user.id }, select: { reminderPreferences: true, pushSubscriptions: { select: { id: true, label: true, createdAt: true } } } });
-  return Response.json({ preferences: preferencesOf(user.reminderPreferences), devices: user.pushSubscriptions, publicKey: pushConfiguration()?.publicKey ?? null, runnerConfigured: process.env.REMINDER_RUNNER_ENABLED === 'true' }, { headers: { 'Cache-Control': 'no-store' } });
+  const user = await db.user.findUniqueOrThrow({ where: { id: session.user.id }, select: { reminderPreferences: true, pushSubscriptions: { select: { id: true, label: true, createdAt: true, endpoint: true } } } });
+  const devices = user.pushSubscriptions.map(({ endpoint, ...device }) => ({ ...device, fingerprint: createHash('sha256').update(endpoint).digest('hex') }));
+  return Response.json({ preferences: preferencesOf(user.reminderPreferences), devices, publicKey: pushConfiguration()?.publicKey ?? null, runnerConfigured: process.env.REMINDER_RUNNER_ENABLED === 'true', scheduler: { enabled: process.env.EXTERNAL_SCHEDULER_ENABLED === 'true', configured: Boolean(qstashConfiguration()) } }, { headers: { 'Cache-Control': 'no-store' } });
 } catch { return Response.json({ error: 'No pudimos cargar los avisos' }, { status: 503 }); } }
 export async function PATCH(request: Request) {
   try {

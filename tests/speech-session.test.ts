@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { createSpeechSession } from '../src/lib/speech-session';
+import { bindSpeechLifecycle, createSpeechSession } from '../src/lib/speech-session';
 import { captureViewport } from '../src/lib/capture-viewport';
 import type { Recognition, SpeechEvent } from '../src/lib/speech';
 class FakeRecognition implements Recognition {
@@ -50,6 +50,32 @@ it('no queda escuchando indefinidamente sin recibir resultados', () => {
 it('desmontar descarta callbacks y aborta el servicio', () => {
   const x = setup(); const late = x.engine.onresult!; x.session.dispose(); late(result('tardío'));
   expect(x.callbacks.onText).not.toHaveBeenCalled(); expect(x.engine.abort).toHaveBeenCalled(); expect(vi.getTimerCount()).toBe(0);
+});
+it('salir y volver a la PWA libera la sesión sin abrir revisión ni reiniciar el micrófono', () => {
+  const page = new EventTarget(), surface = new EventTarget();
+  const first = setup(); const late = first.engine.onresult!;
+  let current = first.session;
+  const unbind = bindSpeechLifecycle(() => current.suspend(), page, surface);
+  first.engine.onresult!(result('Pagar renta'));
+  page.dispatchEvent(new Event('visibilitychange'));
+  expect(first.engine.abort).toHaveBeenCalled(); expect(first.callbacks.onActive).toHaveBeenLastCalledWith(false);
+  expect(first.callbacks.onEnd).not.toHaveBeenCalled(); expect(vi.getTimerCount()).toBe(0);
+  surface.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+  const second = setup(); current = second.session; late(result('sesión vieja'));
+  second.engine.onresult!(result('Comprar leche')); second.engine.onend!();
+  expect(second.callbacks.onEnd).toHaveBeenCalledExactlyOnceWith('Comprar leche', true); unbind();
+});
+it('pagehide también limpia cuando el navegador omite visibilitychange; listeners se retiran', () => {
+  const page = new EventTarget(), surface = new EventTarget(), x = setup();
+  const suspend = vi.fn(() => x.session.suspend()); const unbind = bindSpeechLifecycle(suspend, page, surface);
+  surface.dispatchEvent(new Event('pagehide')); expect(suspend).toHaveBeenCalledOnce();
+  unbind(); surface.dispatchEvent(new Event('pagehide')); expect(suspend).toHaveBeenCalledOnce();
+});
+it('no anuncia escucha hasta que el navegador confirme el inicio', () => {
+  class WaitingRecognition extends FakeRecognition { start = vi.fn(); }
+  const onReady = vi.fn(); const callbacks = { baseText: '', continuous: false, onActive: vi.fn(), onReady, onText: vi.fn(), onEnd: vi.fn(), onError: vi.fn() };
+  const session = createSpeechSession(WaitingRecognition, callbacks); session.start(); expect(onReady).not.toHaveBeenCalled();
+  FakeRecognition.instances.at(-1)!.onstart!(); expect(onReady).toHaveBeenCalledOnce(); session.dispose();
 });
 it('un fallo al iniciar no deja la interfaz bloqueada ni temporizadores activos', () => {
   class FailingRecognition extends FakeRecognition { start = vi.fn(() => { throw new Error('blocked'); }); }

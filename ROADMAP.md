@@ -151,3 +151,10 @@ Siguiente iteración: aceptación de captura y acciones con sesión y Android re
 
 - [x] Compensación de teclado por VisualViewport y sesiones aisladas para dictado consecutivo; pruebas simuladas.
 - [ ] Aceptación física iPhone: Safari/PWA, abrir/escribir/cerrar/reabrir y dos dictados con guardado entre ambos.
+
+## 2026-12-12 — Dictado al reanudar y diagnóstico de avisos
+- Dictado: liberar sesión al ocultar/salir o restaurar página; ignorar eventos antiguos y distinguir inicio de micrófono de escucha confirmada. No reiniciar micrófono automáticamente.
+- Push: admitir endpoints oficiales *.push.apple.com conservando validación HTTPS/host. Preferencias muestra requisitos de servidor/scheduler, permiso, registro del dispositivo actual por huella y automatización; guía de instalación iPhone.
+- Mostrar motivos concretos de avisos bloqueados, incluida hora ambigua. «Antes de las 2» requiere aclarar; usar 14:00 o 2 de la tarde.
+- Usuario confirma que solo registró dispositivo/permiso. Eso no activa automatización ni configura ejecutor externo. Local: runner/scheduler desactivados, sin QSTASH_TOKEN/SCHEDULER_APP_URL. Lectura de configuración Vercel no disponible; no extrapolar a producción ni activar servicios. Diagnóstico en Preferencias permite comprobar despliegue real.
+- Validación: 310 pruebas aprobadas, 7 integraciones omitidas; TypeScript y build Webpack aprobados. Sin nueva migración, IA ni reglas del parser. No se probó micrófono físico ni entrega push real. Pendiente configurar ejecutor autorizado y verificar iPhone con app cerrada. Publicación de correcciones autorizada en esta conversación.
