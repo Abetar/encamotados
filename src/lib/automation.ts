@@ -3,10 +3,11 @@ import { z } from 'zod';
 export const civilDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => { const date = new Date(`${value}T12:00:00Z`); return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value; });
 export const hhmm = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
 export const reminderPreferencesSchema = z.object({
+  workStart: hhmm.default('09:00'), workEnd: hhmm.default('18:00'),
   automatic: z.boolean().default(false), leadMinutes: z.number().int().min(0).max(10080).default(30),
   defaultTime: hhmm.default('09:00'), quietEnabled: z.boolean().default(true),
   quietStart: hhmm.default('22:00'), quietEnd: hhmm.default('08:00'), showContent: z.boolean().default(false),
-}).strict().refine(value => !value.quietEnabled || value.quietStart !== value.quietEnd, 'El horario de silencio necesita inicio y fin distintos');
+}).strict().refine(value => value.workStart !== value.workEnd, 'El horario laboral necesita inicio y fin distintos').refine(value => !value.quietEnabled || value.quietStart !== value.quietEnd, 'El horario de silencio necesita inicio y fin distintos');
 export type ReminderPreferences = z.infer<typeof reminderPreferencesSchema>;
 export const preferencesOf = (value: unknown): ReminderPreferences => reminderPreferencesSchema.safeParse(value).data ?? reminderPreferencesSchema.parse({});
 export function reminderBlockExplanation(reason: string | null) {

@@ -6,7 +6,7 @@ import { taskTimingSchema, type TaskTiming } from '../timing';
 
 import { normalize, stripTemporal, findAction } from './spanish';
 import { segmentConversation } from './segmentation';
-import { detectTime } from './times';
+import { detectTime, defaultWorkSchedule, type WorkSchedule } from './times';
 
 export type TaskCandidate = {
   key: string; title: string; category: string; priority: 'LOW' | 'NORMAL' | 'HIGH';
@@ -15,7 +15,7 @@ export type TaskCandidate = {
 };
 export type ConversationResult = { originalText: string; candidates: TaskCandidate[]; notices: string[]; requiresReview: boolean };
 
-export function interpretConversation(originalText: string, timezone: string, now = new Date()): ConversationResult {
+export function interpretConversation(originalText: string, timezone: string, now = new Date(), schedule: WorkSchedule = defaultWorkSchedule): ConversationResult {
   const candidates: TaskCandidate[] = [];
   const notices: string[] = [];
   const source = originalText.trim();
@@ -56,13 +56,13 @@ export function interpretConversation(originalText: string, timezone: string, no
     }
     if (/^no\s+/.test(normalize(stripTemporal(clause)))) { reviewed = true; continue; }
     const prefix = match ? clause.slice(0, match.index) : '';
-    const own = interpretTask(clause, timezone, now);
+    const own = interpretTask(clause, timezone, now, schedule);
     if (isGroupStart && groupHasMultiple && prefix) {
       sharedDate = detectDate(normalize(prefix), todayIn(timezone, now)).value;
       sharedPrefix = sharedDate ? prefix : '';
     }
     const context = condition ? `${condition} ${clause}` : clause;
-    const interpretation = interpretTask(context, timezone, now);
+    const interpretation = interpretTask(context, timezone, now, schedule);
     const uncertainDate = interpretation.hints.some(hint => hint.startsWith('La referencia de fecha'));
     const date = interpretation.date?.value ?? (uncertainDate || interpretation.signals.recurrence ? null : sharedDate);
     const explicitDeadline = hasExplicitDeadline(normalize(context));
@@ -77,6 +77,7 @@ export function interpretConversation(originalText: string, timezone: string, no
     title = title[0].toLocaleUpperCase('es') + title.slice(1);
     const clock = interpretation.signals;
     const timing = taskTimingSchema.parse({
+      ...(clock.timeSuggested ? { timeSuggested: true } : {}),
       timezone, reminderRequested: /\b(?:recuerdame|acuerdate|recordatorio|avisame)\b/.test(normalize(parts[index].text)),
       ...(clock.time ? { [dateField === 'dueOn' ? 'dueTime' : 'plannedTime']: clock.time } : {}),
       ...(clock.timeApproximate ? { [dateField === 'dueOn' ? 'dueTimeApproximate' : 'plannedTimeApproximate']: true } : {}),
@@ -84,6 +85,7 @@ export function interpretConversation(originalText: string, timezone: string, no
       ...(condition ? { condition } : {}), ...(recurrence ? { recurrenceText: recurrence } : {}),
     });
     const warnings: string[] = [];
+    if (clock.timeSuggested) { reviewed = true; warnings.push(`${clock.time} · hora sugerida según tu horario laboral (${schedule.workStart}–${schedule.workEnd}, ${timezone}). Puedes cambiarla.`); }
     if (parts[index].inferred) warnings.push('Separé esta acción sin un conector explícito. Confirma que sea otro pendiente.');
     if (uncertainDate) warnings.push('La fecha no es exacta. Conservamos la expresión sin elegir un día.');
     if (clock.timeAmbiguous) warnings.push('Hora sin am/pm: puedes aclararla o conservar la expresión sin programar avisos.');

@@ -14,6 +14,7 @@ import { Theme } from './theme';
 import { copy } from '@/lib/copy';
 import { categories } from '@/lib/categories';
 import { selectTasks, todayIn, type TaskDTO } from '@/lib/tasks';
+import { defaultWorkSchedule, type WorkSchedule } from '@/lib/interpretation/times';
 import { interpretTask } from '@/lib/interpretation';
 import { addDays } from '@/lib/interpretation/dates';
 import { TaskDialog } from './task-dialog';
@@ -30,9 +31,9 @@ import { DictationButton } from './dictation-button';
 import { CaptureSurface } from './capture-surface';
 import { formatTaskTime, inferredTiming } from '@/lib/timing';
 
-type Props = { tasks: TaskDTO[]; name: string; today: string; timezone: string; deliveryReady?: boolean };
+type Props = { tasks: TaskDTO[]; name: string; today: string; timezone: string; deliveryReady?: boolean; workSchedule?: WorkSchedule };
 
-export function Dashboard({ tasks, name, today, timezone, deliveryReady = false }: Props) {
+export function Dashboard({ tasks, name, today, timezone, deliveryReady = false, workSchedule = defaultWorkSchedule }: Props) {
   const router = useRouter();
   const [captureRepeat, setCaptureRepeat] = useState<RepeatSpec | null>(null);
   const [scheduleEditor, setScheduleEditor] = useState<{ task: TaskDTO; mode: 'reminder' | 'repeat' | 'followup' } | null>(null);
@@ -60,8 +61,8 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false 
   const filtered = selectTasks(tasks, view, today, query).filter(task => !category || task.category === category);
   const availableCategories = [...new Set<string>([...categories, ...tasks.map(task => task.category)])];
 
-  const interpretation = interpretTask(title, timezone);
-  const capturePreview = useMemo(() => runCapture({ source: 'text', text: title, timezone }), [title, timezone]);
+  const interpretation = interpretTask(title, timezone, undefined, workSchedule);
+  const capturePreview = useMemo(() => runCapture({ source: 'text', text: title, timezone, workSchedule }), [title, timezone, workSchedule]);
   const submitting = useRef(false);
   const quickRequest = useRef<{ fingerprint: string; requestId: string } | null>(null);
 
@@ -124,7 +125,7 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false 
   async function quickCapture(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending || dictating) return;
-    const result = runCapture({ source: captureSource, text: title, timezone });
+    const result = runCapture({ source: captureSource, text: title, timezone, workSchedule });
     if (result.requiresReview || title.length > 200) { showReview(result); return; }
     const body = capturePayload(title, interpretation, captureOverrides);
     const task = { ...body, repeat: captureRepeat, timing: inferredTiming(title, timezone, interpretation, body) };
@@ -189,7 +190,7 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false 
           </div>
           <DictationButton disabled={pending} baseText={title} onText={text => { setTitle(text); setCaptureSource('dictation'); }} onActiveChange={setDictating} onComplete={(text, shouldReview) => {
             setTitle(text); setCaptureSource('dictation');
-            if (shouldReview) showReview(runCapture({ source: 'dictation', text, timezone }));
+            if (shouldReview) showReview(runCapture({ source: 'dictation', text, timezone, workSchedule }));
           }}/>
           {title.trim() && !dictating && (capturePreview.requiresReview
             ? <p className="interpretation-hint">{capturePreview.candidates.length > 1 ? `Detectamos ${capturePreview.candidates.length} pendientes. Revisarás la categoría y las fechas de cada uno antes de guardar.` : 'Revisaremos el texto antes de guardar para que no se pierdan detalles.'}</p>

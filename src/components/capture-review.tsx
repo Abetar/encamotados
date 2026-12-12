@@ -22,7 +22,7 @@ export function CaptureReview({ result, timezone, busy, error, onClose, onSave }
   function updateTime(task: TaskCandidate, field: 'dueTime' | 'plannedTime', value: string) {
     update(task.key, {
       title: value ? task.title.replace(/\s+\((?:antes de las?|a las?|alrededor de las?|cerca de las?|aproximadamente(?: a)? las?|aprox\.?(?: a)? las?|como a las?|m[aá]s o menos a las?) .+\)$/, '') : task.title,
-      timing: { timezone, reminderRequested: false, ...task.timing, [field]: value || null, ...(value ? { timeNeedsClarification: false } : {}) },
+      timing: { timezone, reminderRequested: false, ...task.timing, timeSuggested: false, [field]: value || null, ...(value ? { timeNeedsClarification: false } : {}) },
     });
   }
   return <dialog ref={dialog} className="task-dialog simple-task-dialog capture-review" aria-labelledby="capture-review-title" onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}>

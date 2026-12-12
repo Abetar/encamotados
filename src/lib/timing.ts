@@ -8,6 +8,7 @@ export const taskTimingSchema = z.object({
   plannedTime: clockTime.nullable().optional(),
   dueTimeApproximate: z.boolean().optional(),
   plannedTimeApproximate: z.boolean().optional(),
+  timeSuggested: z.boolean().optional(),
   timeNeedsClarification: z.boolean().optional(),
   dueRelation: z.enum(['AT', 'BEFORE']).optional(),
   reminderRequested: z.boolean().default(false),
@@ -24,12 +25,12 @@ export function inferredTiming(title: string, timezone: string, interpretation: 
   if (!time && !reminderRequested && !recurrenceText && !interpretation.signals.timeAmbiguous) return null;
   const field = dates?.plannedOn && !dates.dueOn ? 'plannedTime' : dates?.dueOn ? 'dueTime'
     : interpretation.date?.field === 'dueOn' || interpretation.signals.timeRelation === 'before' ? 'dueTime' : 'plannedTime';
-  return { timezone, reminderRequested, ...(interpretation.signals.timeAmbiguous ? { timeNeedsClarification: true } : {}), ...(time ? { [field]: time, ...(interpretation.signals.timeApproximate ? { [`${field}Approximate`]: true } : {}) } : {}), ...(field === 'dueTime' && interpretation.signals.timeRelation === 'before' ? { dueRelation: 'BEFORE' as const } : {}), ...(recurrenceText ? { recurrenceText } : {}) };
+  return { timezone, reminderRequested, ...(interpretation.signals.timeSuggested ? { timeSuggested: true } : {}), ...(interpretation.signals.timeAmbiguous ? { timeNeedsClarification: true } : {}), ...(time ? { [field]: time, ...(interpretation.signals.timeApproximate ? { [`${field}Approximate`]: true } : {}) } : {}), ...(field === 'dueTime' && interpretation.signals.timeRelation === 'before' ? { dueRelation: 'BEFORE' as const } : {}), ...(recurrenceText ? { recurrenceText } : {}) };
 }
 
 export function formatTaskTime(timing: TaskTiming | null | undefined, field: 'dueTime' | 'plannedTime'): string {
   const time = timing?.[field];
-  return time ? `${time}${timing?.[`${field}Approximate`] ? ' aprox.' : ''}` : '';
+  return time ? `${time}${timing?.[`${field}Approximate`] ? ' aprox.' : ''}${timing?.timeSuggested ? ' · hora sugerida' : ''}` : '';
 }
 
 // A contract, not a scheduler: no notification is promised or marked as delivered.
