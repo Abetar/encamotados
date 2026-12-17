@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { preferencesOf, type ReminderPreferences } from '@/lib/automation';
-import { revokeLocalPush } from '@/lib/push-client';
+import { preparePushTest, revokeLocalPush } from '@/lib/push-client';
 import { Bell } from 'lucide-react';
 type Config = { preferences: ReminderPreferences; devices: Array<{ id: string; label: string; createdAt: string; fingerprint?: string }>; publicKey: string | null; runnerConfigured: boolean; scheduler?: { enabled: boolean; configured: boolean } };
 export function NotificationPreferences() {
@@ -49,8 +49,9 @@ export function NotificationPreferences() {
     <div className="dialog-actions"><button className="button secondary" disabled={busy || needsInstall || !supported || !config?.publicKey || permission === 'denied'} onClick={() => void action(enable)}>Activar en este dispositivo</button><button className="text-button" disabled={busy || !supported} onClick={() => void action(async () => { await revokeLocalPush(); await load(); setMessage('Avisos desactivados en este dispositivo.'); })}>Desactivar aquí</button></div>
     <p className="settings-help">Registrar el dispositivo permite recibir avisos. Para programarlos, activa los recordatorios automáticos o elige un aviso en cada pendiente.</p>
     <button type="button" className="text-button purple" disabled={busy || !localDeviceId || permission !== 'granted'} onClick={() => void action(async () => {
-      const registration = await navigator.serviceWorker.getRegistration('/'); await registration?.update();
-      if (registration?.waiting) { registration.waiting.postMessage({ type: 'ACTIVATE_UPDATE' }); throw new Error('Actualizamos las notificaciones. Recarga esta página y repite la prueba.'); }
+      const registration = await navigator.serviceWorker.getRegistration('/');
+      if (!registration) throw new Error('Activa primero los avisos en este dispositivo.');
+      await preparePushTest(registration);
       const response = await fetch('/api/push/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subscriptionId: localDeviceId }) });
       const result = await response.json(); if (!response.ok) { if (response.status === 410) await load(); throw new Error(result.error); }
       setMessage(result.message);
