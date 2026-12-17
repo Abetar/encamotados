@@ -887,3 +887,23 @@ it.runIf(process.env.RUN_DATABASE_TESTS === "1")(
   },
   120_000,
 );
+
+
+it.runIf(process.env.RUN_DATABASE_TESTS === '1')('PostgreSQL: aviso automático de corto plazo llega a tres suscripciones sin duplicar', async () => {
+  let ownerId: string | undefined;
+  try {
+    const prefs = { ...preferencesOf(null), automatic: true, quietEnabled: false };
+    const owner = await db.user.create({ data: { timezone: 'America/Mexico_City', reminderPreferences: prefs } }); ownerId = owner.id;
+    for (let i = 0; i < 3; i++) await db.pushSubscription.create({ data: { ownerId: owner.id, endpoint: `https://fcm.googleapis.com/synthetic/${owner.id}/${i}`, p256dh: 'A'.repeat(87), auth: 'B'.repeat(22) } });
+    const now = new Date('2027-01-17T19:34:00Z');
+    const task = await db.$transaction(tx => createManagedTask(tx, owner.id, taskInput.parse({ title: 'QA aviso corto', plannedOn: '2027-01-17', timing: { timezone: 'America/Mexico_City', plannedTime: '13:37', reminderRequested: false } }), undefined, now), { timeout: 30_000 });
+    const row = await db.reminder.findUniqueOrThrow({ where: { taskId_kind: { taskId: task.id, kind: 'TASK' } } });
+    expect(row.state).toBe('PENDING'); expect(row.reason).toBe('LEAD_WINDOW_PASSED'); expect(row.dueAt?.toISOString()).toBe('2027-01-17T19:37:00.000Z');
+    const send = vi.fn().mockResolvedValue({});
+    await runReminderTick(db, send, new Date('2027-01-17T19:37:05Z'), owner.id);
+    expect(send).toHaveBeenCalledTimes(3);
+    expect((await db.reminder.findUniqueOrThrow({ where: { id: row.id } })).state).toBe('SENT');
+    await runReminderTick(db, send, new Date('2027-01-17T19:38:00Z'), owner.id);
+    expect(send).toHaveBeenCalledTimes(3);
+  } finally { if (ownerId) await db.user.deleteMany({ where: { id: ownerId } }); }
+}, 90_000);

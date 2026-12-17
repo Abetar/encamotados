@@ -94,6 +94,7 @@ export async function runReminderTick(
             claim.kind,
             now,
             true,
+            { at: row.dueAt, reason: row.reason },
           );
           if (
             !plan.at ||

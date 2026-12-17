@@ -37,10 +37,12 @@ export function reminderPlan(
   kind: string,
   now = new Date(),
   allowDue = false,
+  previous?: { at: Date | null; reason: string | null },
 ): { at: Date | null; reason: string | null } {
   if (task.status !== "OPEN") return { at: null, reason: "COMPLETED" };
   const timing = taskTimingSchema.safeParse(task.timing).data;
   let at: Date | null;
+  let reason: string | null = null;
   if (kind === "FOLLOW_UP") {
     if (!task.followUpOn) return { at: null, reason: "DISABLED" };
     at = localInstant(task.followUpOn, prefs.defaultTime, zone);
@@ -66,7 +68,19 @@ export function reminderPlan(
         return { at: null, reason: "APPROXIMATE_TIME" };
       // An unresolved clock preserved in a title never supplies an invented AM/PM.
       at = localInstant(day, time ?? prefs.defaultTime, zone);
-      if (at && time) at = new Date(at.getTime() - prefs.leadMinutes * 60_000);
+      if (at && time) {
+        const eventAt = at;
+        const leadAt = new Date(eventAt.getTime() - prefs.leadMinutes * 60_000);
+        const effectiveLead = outsideQuiet(leadAt, zone, prefs);
+        const effectiveEvent = outsideQuiet(eventAt, zone, prefs);
+        const sameLead = Boolean(previous?.at && effectiveLead && previous.at.getTime() === effectiveLead.getTime());
+        const keepFallback = Boolean(previous?.at && effectiveEvent && !sameLead && previous.at.getTime() === effectiveEvent.getTime());
+        // Preserve an already committed fallback during callback/recovery. A
+        // missed, previously scheduled lead stays eligible for ordinary catch-up.
+        if (prefs.leadMinutes > 0 && (keepFallback || (!allowDue && (!previous || previous.at !== null) && !sameLead && effectiveLead && effectiveLead <= now && eventAt > now))) {
+          at = eventAt; reason = 'LEAD_WINDOW_PASSED';
+        } else at = leadAt;
+      }
     }
   }
   if (!at) return { at: null, reason: "INVALID_OR_AMBIGUOUS_TIME" };
@@ -78,5 +92,5 @@ export function reminderPlan(
       : at.getTime() <= now.getTime()
   )
     return { at: null, reason: "PASSED" };
-  return { at, reason: null };
+  return { at, reason };
 }

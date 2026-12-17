@@ -55,7 +55,8 @@ export async function syncTaskReminders(
   });
   for (const kind of ["TASK", "FOLLOW_UP"]) {
     const old = existing.find((row) => row.kind === kind);
-    let plan = reminderPlan(task, prefs, account.timezone, kind, now);
+    const previous = old ? { at: old.dueAt, reason: old.reason } : undefined;
+    let plan = reminderPlan(task, prefs, account.timezone, kind, now, false, previous);
     // Keep an existing, unchanged schedule eligible for catch-up. Never create
     // a new overdue reminder or resurrect a cancelled/failed schedule.
     if (
@@ -70,6 +71,7 @@ export async function syncTaskReminders(
         kind,
         now,
         true,
+        previous,
       );
       if (
         recovery.at &&

@@ -12,6 +12,8 @@ export type ReminderPreferences = z.infer<typeof reminderPreferencesSchema>;
 export const preferencesOf = (value: unknown): ReminderPreferences => reminderPreferencesSchema.safeParse(value).data ?? reminderPreferencesSchema.parse({});
 export function reminderBlockExplanation(reason: string | null) {
   const hints: Record<string, string> = {
+    PASSED: 'La hora del aviso ya pasó; elige un aviso futuro',
+    LEAD_WINDOW_PASSED: 'Aviso a la hora del pendiente; ya pasó la anticipación',
     NO_DEVICE: 'Activa los avisos de este dispositivo en Preferencias',
     NEEDS_DAY: 'Elige un día para el aviso', NEEDS_TIME: 'Aclara la hora del aviso: mañana/tarde o formato 24 h',
     APPROXIMATE_TIME: 'Elige una hora exacta para el aviso', INVALID_OR_AMBIGUOUS_TIME: 'Revisa la hora y la zona del aviso',
