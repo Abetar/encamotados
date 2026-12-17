@@ -1,5 +1,6 @@
 'use client';
 import { reminderBlockExplanation, type RepeatSpec } from '@/lib/automation';
+import { SwipeTask } from './swipe-task';
 import { RepeatControls } from './repeat-controls';
 import { TaskScheduleDialog } from './task-schedule-dialog';
 import { WelcomeSplash } from './welcome-splash';
@@ -31,9 +32,9 @@ import { DictationButton } from './dictation-button';
 import { CaptureSurface } from './capture-surface';
 import { formatTaskTime, inferredTiming } from '@/lib/timing';
 
-type Props = { tasks: TaskDTO[]; name: string; today: string; timezone: string; deliveryReady?: boolean; automaticReminders?: boolean; workSchedule?: WorkSchedule };
+type Props = { tasks: TaskDTO[]; name: string; today: string; timezone: string; deliveryReady?: boolean; automaticReminders?: boolean; recurringLeadMinutes?: number; workSchedule?: WorkSchedule };
 
-export function Dashboard({ tasks, name, today, timezone, deliveryReady = false, automaticReminders = false, workSchedule = defaultWorkSchedule }: Props) {
+export function Dashboard({ tasks, name, today, timezone, deliveryReady = false, automaticReminders = false, recurringLeadMinutes = 0, workSchedule = defaultWorkSchedule }: Props) {
   const router = useRouter();
   const [captureRepeat, setCaptureRepeat] = useState<RepeatSpec | null>(null);
   const [scheduleEditor, setScheduleEditor] = useState<{ task: TaskDTO; mode: 'reminder' | 'repeat' | 'followup' } | null>(null);
@@ -52,6 +53,8 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false,
   const [refreshing, startRefresh] = useTransition();
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [undo, setUndo] = useState<{ id: string; status: 'OPEN' | 'DONE' } | null>(null);
+  useEffect(() => { if (!undo) return; const timer = setTimeout(() => setUndo(null), 12_000); return () => clearTimeout(timer); }, [undo]);
   const [review, setReview] = useState<{ result: ConversationResult; requestId: string } | null>(null);
   const [dictating, setDictating] = useState(false);
   const [captureOpen, setCaptureOpen] = useState(false);
@@ -88,7 +91,7 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false,
     submitting.current = true;
     setBusy(true);
     setError('');
-    setNotice('');
+    setNotice(''); setUndo(null);
     try {
       const response = await fetch(url, {
         method, headers: { 'Content-Type': 'application/json' },
@@ -120,6 +123,13 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false,
       setError(reason instanceof TypeError ? 'No pudimos conectar. Conservamos tu captura; puedes reintentar.' : reason instanceof Error ? reason.message : 'Revisa tu conexión e inténtalo de nuevo');
       return false;
     } finally { submitting.current = false; setBusy(false); }
+  }
+
+  async function changeStatus(task: TaskDTO, status: 'OPEN' | 'DONE') {
+    if (await mutate(`/api/tasks/${task.id}`, 'PATCH', { status })) {
+      setNotice(status === 'DONE' ? 'Una menos, vámonos.' : 'Pendiente reabierto.');
+      if (!task.repeat) setUndo({ id: task.id, status: task.status });
+    }
   }
 
   async function quickCapture(event: React.FormEvent<HTMLFormElement>) {
@@ -200,7 +210,7 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false,
         </form>
         </CaptureSurface>
 
-        <div className="everyday-feedback" aria-live="polite" role="status">{notice && <span><Check size={16} />{notice}</span>}</div>
+        <div className={`everyday-feedback${undo ? ' has-undo' : ''}`} aria-live="polite" role="status">{notice && <span><Check size={16} />{notice}</span>}{undo && <button type="button" className="text-button purple" disabled={pending} onClick={async () => { const last = undo; if (await mutate(`/api/tasks/${last.id}`, 'PATCH', { status: last.status })) setNotice('Cambio deshecho.'); }}>Deshacer</button>}</div>
         {error && <p role="alert" className="alert">{error}</p>}
 
         {!deliveryReady && tasks.some(task => task.reminders?.some(row => row.state === 'PENDING')) && <p className="reminder-setup-note">Avisos guardados. Falta configurar el servicio de envío. En Preferencias puedes revisar tus dispositivos.</p>}
@@ -220,18 +230,18 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false,
           {!showFilters && (category || query) && <button className="active-filter-summary" onClick={() => setShowFilters(true)}>Filtros activos: {[category, query].filter(Boolean).join(' · ')} · Editar</button>}
 
           <div key={view} className="task-view-content">{filtered.length === 0 ? <EmptyState view={view} filtered={Boolean(query || category)} hasTasks={tasks.length > 0} onCapture={() => { setCaptureOpen(true); captureRef.current?.focus(); }} /> : <ul className="pending-bubbles">
-            {filtered.map((task, index) => <li key={task.id} data-task-id={task.id} style={{ animationDelay: `${Math.min(index, 7) * 35}ms` }} className={`pending-bubble ${task.status === 'DONE' ? 'is-done' : ''} ${arrivals.includes(task.id) ? 'bubble-fresh' : ''}`}>
+            {filtered.map((task, index) => <SwipeTask key={task.id} id={task.id} status={task.status} disabled={pending} onChange={status => void changeStatus(task, status)} style={{ animationDelay: `${Math.min(index, 7) * 35}ms` }} className={`pending-bubble ${task.status === 'DONE' ? 'is-done' : ''} ${arrivals.includes(task.id) ? 'bubble-fresh' : ''}`}>
               <button disabled={pending} className="bubble-check" aria-label={task.status === 'DONE' ? `Reabrir ${task.title}` : `Completar ${task.title}`} onClick={async () => {
-                if (await mutate(`/api/tasks/${task.id}`, 'PATCH', { status: task.status === 'DONE' ? 'OPEN' : 'DONE' })) setNotice(task.status === 'DONE' ? 'Pendiente reabierto.' : 'Una menos, vámonos.');
+                await changeStatus(task, task.status === 'DONE' ? 'OPEN' : 'DONE');
               }}><span>{task.status === 'DONE' && <Check size={16} />}</span></button>
               <button className="bubble-content" aria-label={`Editar ${task.title}`} onClick={() => openEditor(task)}>
                 <strong>{task.title}</strong>
                 <span className="bubble-meta"><span className="bubble-category">{task.category}</span>{task.dueOn && <span className={task.dueOn < today && task.status === 'OPEN' ? 'overdue-text' : ''}>Límite: {formatDate(task.dueOn)}</span>}{task.plannedOn && <span>Planeado: {formatDate(task.plannedOn)}</span>}{task.estimateMinutes && <span>{task.estimateMinutes} min</span>}{task.priority === 'HIGH' && <span className="bubble-important">Importante</span>}</span>
                 {(task.timing?.dueTime || task.timing?.plannedTime) && <span className="bubble-meta">{task.timing?.dueTime && `Límite ${task.timing.dueRelation === 'BEFORE' ? 'antes de ' : ''}${formatTaskTime(task.timing, 'dueTime')}`}{task.timing?.plannedTime && ` Planeado ${formatTaskTime(task.timing, 'plannedTime')}`}</span>}
-                {task.followUpOn && <span className="bubble-meta">Seguimiento: {formatDate(task.followUpOn)}</span>}{task.repeat && <span className="bubble-meta">Se repite</span>}{task.reminders?.filter(row => row.state !== 'CANCELLED' || row.reason === 'PASSED').map(row => <span key={row.kind} className="bubble-meta schedule-summary">{row.state === 'PENDING' && row.dueAt ? `Aviso: ${new Intl.DateTimeFormat('es-MX', { dateStyle: 'short', timeStyle: 'short', timeZone: timezone }).format(new Date(row.dueAt))}${row.reason === 'LEAD_WINDOW_PASSED' ? ' · a la hora del pendiente; ya pasó la anticipación' : ''}` : row.state === 'SENT' ? 'Enviado al servicio push' : row.state === 'FAILED' ? 'Aviso fallido: puedes reprogramarlo' : row.state === 'PROCESSING' ? 'Preparando aviso' : reminderBlockExplanation(row.reason)}</span>)}
+                {task.followUpOn && <span className="bubble-meta">Seguimiento: {formatDate(task.followUpOn)}</span>}{task.repeat && <span className="bubble-meta">Se repite</span>}{task.reminders?.filter(row => row.state !== 'CANCELLED' || row.reason === 'PASSED').map(row => <span key={row.kind} className="bubble-meta schedule-summary">{row.state === 'PENDING' && row.dueAt ? `Aviso: ${new Intl.DateTimeFormat('es-MX', { dateStyle: 'short', timeStyle: 'short', timeZone: timezone }).format(new Date(row.dueAt))}` : row.state === 'SENT' ? 'Enviado al servicio push' : row.state === 'FAILED' ? 'Aviso fallido: puedes reprogramarlo' : row.state === 'PROCESSING' ? 'Preparando aviso' : reminderBlockExplanation(row.reason)}</span>)}
               </button>
               <TaskActions task={task} busy={pending} onAction={action => void quickAction(task, action)} />
-            </li>)}
+            </SwipeTask>)}
           </ul>}</div>
         </section>
         <p className="everyday-bottom-note">Poquito a poquito también se avanza.</p>
@@ -239,7 +249,7 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false,
         <span className="sr-only">Fechas en la zona horaria {timezone}</span>
       </main>
 
-      {editing && <TaskDialog key={editing === 'new' ? 'new' : editing.id} task={editing} timezone={timezone} busy={pending} error={error} mode={editorMode}
+      {editing && <TaskDialog recurringLeadMinutes={recurringLeadMinutes} key={editing === 'new' ? 'new' : editing.id} task={editing} timezone={timezone} busy={pending} error={error} mode={editorMode}
         onClose={() => { if (!pending) { setEditing(null); setError(''); } }}
         onSave={async body => {
           if (await mutate(editing === 'new' ? '/api/tasks' : `/api/tasks/${editing.id}`, editing === 'new' ? 'POST' : 'PATCH', body)) {
@@ -250,7 +260,7 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false,
           if (editing !== 'new' && await mutate(`/api/tasks/${editing.id}`, 'DELETE')) { setEditing(null); setNotice('Pendiente eliminado.'); }
         }} />}
       {scheduleEditor && <TaskScheduleDialog task={scheduleEditor.task} mode={scheduleEditor.mode} today={today} timezone={timezone} busy={pending} error={error} onClose={() => { if (!pending) { setScheduleEditor(null); setError(''); } }} onSave={async body => { if (await mutate(`/api/tasks/${scheduleEditor.task.id}`, 'PATCH', body)) { setScheduleEditor(null); setNotice('Programación actualizada.'); } }}/>}
-      {review && <CaptureReview automaticReminders={automaticReminders} deliveryReady={deliveryReady} key={review.requestId} result={review.result} timezone={timezone} busy={pending} error={error} onClose={() => { if (!pending) { setReview(null); setCaptureOpen(true); } }} onSave={saveReview}/>}
+      {review && <CaptureReview recurringLeadMinutes={recurringLeadMinutes} automaticReminders={automaticReminders} deliveryReady={deliveryReady} key={review.requestId} result={review.result} timezone={timezone} busy={pending} error={error} onClose={() => { if (!pending) { setReview(null); setCaptureOpen(true); } }} onSave={saveReview}/>}
     </div>
   );
 }

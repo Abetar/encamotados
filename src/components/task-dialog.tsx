@@ -9,18 +9,20 @@ import { CaptureSuggestions } from './capture-suggestions';
 import { inferredTiming, type TaskTiming } from '@/lib/timing';
 import { copy } from '@/lib/copy';
 import { PillSelect } from './pill-select';
+import { ReminderLeadControl } from './reminder-lead-control';
 import { RepeatControls } from './repeat-controls';
 import type { RepeatSpec } from '@/lib/automation';
 import { todayIn } from '@/lib/tasks';
 import type { TaskDTO } from '@/lib/tasks';
 
 type Props = {
-  task: TaskDTO | 'new'; timezone: string; busy: boolean; error: string; mode?: 'details' | 'date' | 'delete';
+  recurringLeadMinutes?: number; task: TaskDTO | 'new'; timezone: string; busy: boolean; error: string; mode?: 'details' | 'date' | 'delete';
   onClose: () => void; onSave: (body: unknown) => Promise<void>; onDelete: () => Promise<void>;
 };
 
-export function TaskDialog({ task, timezone, busy, error, mode = 'details', onClose, onSave, onDelete }: Props) {
+export function TaskDialog({ task, timezone, busy, error, mode = 'details', recurringLeadMinutes = 0, onClose, onSave, onDelete }: Props) {
   const existing = task === 'new' ? null : task;
+  const [useRelativeReminder, setUseRelativeReminder] = useState(false);
   const [repeat, setRepeat] = useState<RepeatSpec | null>(existing?.repeat ?? null);
   const [title, setTitle] = useState(existing?.title ?? '');
   const [chosenCategory, setChosenCategory] = useState(existing?.category ?? '');
@@ -50,11 +52,13 @@ export function TaskDialog({ task, timezone, busy, error, mode = 'details', onCl
       const values = new FormData(event.currentTarget);
       const fields = existing ? { title, category: selectedCategory, priority, dueOn: dueOn || null, plannedOn: plannedOn || null } : creation;
       const repeatChanged = !existing || JSON.stringify(repeat) !== JSON.stringify(existing.repeat ?? null);
-      void onSave({ ...fields, timing, ...(repeatChanged ? { repeat } : {}), description: values.get('description'), estimateMinutes: values.get('estimateMinutes') ? Number(values.get('estimateMinutes')) : null });
+      void onSave({ ...fields, timing, ...(useRelativeReminder ? { reminder: { mode: 'AUTO' } } : {}), ...(repeatChanged ? { repeat } : {}), description: values.get('description'), estimateMinutes: values.get('estimateMinutes') ? Number(values.get('estimateMinutes')) : null });
     }}>
       <label>Pendiente<input name="title" autoFocus required maxLength={200} value={title} onChange={event => { setTitle(event.target.value); if (!event.target.value) setOverrides({}); }} /></label>
       {existing ? <label>Categoría <PillSelect name="category" label="Categoría" value={selectedCategory} onChange={setChosenCategory} options={options.map(value => ({ value, label: value }))} /></label>
         : title.trim() && <CaptureSuggestions interpretation={interpretation} overrides={overrides} onChange={setOverrides} />}
+      {existing?.reminderMode === 'MANUAL' && <p className="muted">Al activar anticipación se usará la hora del pendiente en lugar del aviso manual.</p>}
+      <ReminderLeadControl timing={timing} timezone={timezone} defaultMinutes={repeat ? recurringLeadMinutes : 0} recurring={Boolean(repeat)} onChange={value => { setTimingOverride(value); if ((value.reminderLeadMinutes ?? 0) > 0 && (existing?.reminderMode === 'MANUAL' || existing?.reminderMode === 'OFF')) setUseRelativeReminder(true); }}/>
       <RepeatControls value={repeat} onChange={setRepeat} today={todayIn(timezone)} expression={timing?.recurrenceText}/>
       <details className="task-extra-details" open={mode === 'date' || Boolean(existing?.dueOn || existing?.plannedOn)}><summary>Fechas (opcional)</summary>
         <div className="form-grid"><label>Fecha límite<input type="date" name="dueOn" value={existing ? dueOn : creation.dueOn ?? ''} onChange={event => {
@@ -72,7 +76,7 @@ export function TaskDialog({ task, timezone, busy, error, mode = 'details', onCl
         {timing?.condition && <label>Condición (no se comprueba automáticamente)<textarea rows={2} maxLength={1000} value={timing.condition} onChange={event => changeTiming({ condition: event.target.value || undefined })}/></label>}
         {timing?.recurrenceText && <label>Texto de repetición (referencia)<input maxLength={200} value={timing.recurrenceText} onChange={event => changeTiming({ recurrenceText: event.target.value || undefined })}/></label>}
         <p className="muted">Los avisos dependen de tus preferencias, del permiso del dispositivo y del servicio de entrega configurado.</p>
-        {timing?.reminderRequested && <button type="button" className="text-button" onClick={() => changeTiming({ reminderRequested: false })}>Quitar solicitud de recordatorio (no programado)</button>}
+        {timing?.reminderRequested && <button type="button" className="text-button" onClick={() => changeTiming({ reminderRequested: false })}>Quitar solicitud de aviso propio</button>}
       </details>
       <details className="task-extra-details" open={Boolean(existing?.description || existing?.estimateMinutes || existing?.priority === 'HIGH')}><summary>Notas y otros detalles</summary>
         <label>Notas<textarea name="description" maxLength={5000} rows={3} defaultValue={existing?.description} /></label>

@@ -23,7 +23,7 @@ const task: Schedulable = {
   status: "OPEN",
   dueOn: "2026-12-06",
   plannedOn: null,
-  timing: { timezone: zone, dueTime: "17:00" },
+  timing: { timezone: zone, dueTime: "17:00", reminderLeadMinutes: 30 },
   followUpOn: null,
   reminderMode: "INHERIT",
   manualReminderAt: null,

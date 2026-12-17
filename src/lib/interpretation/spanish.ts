@@ -1,3 +1,4 @@
+import { detectReminderLead } from './reminder-lead';
 import { removeClockExpressions } from './times';
 const verbs = 'comprar(?:le|les)?|pagar|cobrar(?:le|les)?|enviar|llevar|llamar(?:le)?|revisar|hacer|realizar|facturar|redactar|contactar|actualizar|organizar|tramitar|registrar|programar|renovar|preguntar(?:le)?|recoger|agendar|pedir(?:le)?|preparar|buscar|entregar|devolver|cancelar|solicitar|esperar|confirmar|visitar|hablar|terminar|estudiar|limpiar|reparar|reservar|sacar|recordar';
 const action = new RegExp(`\\b(?:${verbs})\\b`, 'i');
@@ -9,7 +10,7 @@ const temporalPattern = /\b(?:hoy|pasado ma[nñ]ana|ma[nñ]ana|en \d+ d[ií]as?|
 const temporalPhrase = new RegExp(`\\b(?:(?:para|hasta|del|de|el)\\s+)*(?:(?:a m[aá]s tardar|como m[aá]ximo|m[aá]ximo|antes de)\\s+)?(?:el\\s+)?(?:d[ií]a(?:\\s+de)?\\s+)?${temporalPattern.source}(?:\\s+(?:como\\s+)?m[aá]ximo)?`, 'gi');
 
 export function stripTemporal(value: string): string {
-  return removeClockExpressions(value)
+  return removeClockExpressions(detectReminderLead(value).text)
     .replace(temporalPhrase, '').replace(/\ba m[aá]s tardar\b|\bantes de\b/gi, '')
     .replace(/\s+/g, ' ').replace(/^[\s,.:;-]+|[\s,.:;-]+$/g, '').trim();
 }

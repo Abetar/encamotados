@@ -78,7 +78,8 @@ export function interpretConversation(originalText: string, timezone: string, no
     const clock = interpretation.signals;
     const timing = taskTimingSchema.parse({
       ...(clock.timeSuggested ? { timeSuggested: true } : {}),
-      timezone, reminderRequested: /\b(?:recuerdame|acuerdate|recordatorio|avisame)\b/.test(normalize(parts[index].text)),
+      ...(clock.reminderLeadMinutes !== undefined ? { reminderLeadMinutes: clock.reminderLeadMinutes } : {}),
+      timezone, reminderRequested: clock.reminderLeadMinutes !== undefined || /\b(?:recuerdame|acuerdate|recordatorio|avisame)\b/.test(normalize(parts[index].text)),
       ...(clock.time ? { [dateField === 'dueOn' ? 'dueTime' : 'plannedTime']: clock.time } : {}),
       ...(clock.timeApproximate ? { [dateField === 'dueOn' ? 'dueTimeApproximate' : 'plannedTimeApproximate']: true } : {}),
       ...(explicitDeadline ? { dueRelation: 'BEFORE' } : {}),

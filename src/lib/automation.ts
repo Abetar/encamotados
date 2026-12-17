@@ -4,7 +4,7 @@ export const civilDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => 
 export const hhmm = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/);
 export const reminderPreferencesSchema = z.object({
   workStart: hhmm.default('09:00'), workEnd: hhmm.default('18:00'),
-  automatic: z.boolean().default(false), leadMinutes: z.number().int().min(0).max(10080).default(30),
+  automatic: z.boolean().default(false), recurringLeadEnabled: z.boolean().default(false), leadMinutes: z.number().int().min(0).max(10080).default(0),
   defaultTime: hhmm.default('09:00'), quietEnabled: z.boolean().default(true),
   quietStart: hhmm.default('22:00'), quietEnd: hhmm.default('08:00'), showContent: z.boolean().default(false),
 }).strict().refine(value => value.workStart !== value.workEnd, 'El horario laboral necesita inicio y fin distintos').refine(value => !value.quietEnabled || value.quietStart !== value.quietEnd, 'El horario de silencio necesita inicio y fin distintos');

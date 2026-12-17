@@ -5,11 +5,12 @@ import { LoaderCircle, Pencil, X } from 'lucide-react';
 import { categories } from '@/lib/categories';
 import type { ConversationResult, TaskCandidate } from '@/lib/interpretation/conversation';
 import { PillSelect } from './pill-select';
+import { ReminderLeadControl } from './reminder-lead-control';
 import { RepeatControls } from './repeat-controls';
 import { formatTaskTime } from '@/lib/timing';
 
-export function CaptureReview({ result, timezone, busy, error, onClose, onSave, automaticReminders = false, deliveryReady = false }: {
-  automaticReminders?: boolean; deliveryReady?: boolean; result: ConversationResult; timezone: string; busy: boolean; error: string;
+export function CaptureReview({ result, timezone, busy, error, onClose, onSave, automaticReminders = false, recurringLeadMinutes = 0, deliveryReady = false }: {
+  automaticReminders?: boolean; recurringLeadMinutes?: number; deliveryReady?: boolean; result: ConversationResult; timezone: string; busy: boolean; error: string;
   onClose: () => void; onSave: (tasks: TaskCandidate[]) => Promise<void>;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -38,6 +39,7 @@ export function CaptureReview({ result, timezone, busy, error, onClose, onSave, 
         {!automaticReminders && <label className="check-option"><input type="checkbox" checked={Boolean(task.timing?.reminderRequested)} onChange={event => update(task.key, { timing: { timezone, ...task.timing, reminderRequested: event.target.checked } })}/>Avisarme de este pendiente</label>}
         {task.timing?.condition && <p className="review-condition">{task.timing.condition}</p>}
         {task.warnings.filter(warning => (!warning.startsWith('Hora sin') || !(task.timing?.dueTime || task.timing?.plannedTime)) && (!warning.startsWith('Repetición') || !task.repeat)).map(warning => <p className="interpretation-hint" key={warning}>{warning.startsWith('Repetición') ? 'Repetición detectada. Puedes activarla en «Se repite».' : warning}</p>)}
+        <ReminderLeadControl timing={task.timing} timezone={timezone} defaultMinutes={task.repeat ? recurringLeadMinutes : 0} recurring={Boolean(task.repeat)} onChange={timing => update(task.key, { timing })}/>
         <RepeatControls value={task.repeat ?? null} onChange={repeat => update(task.key, { repeat })} today={new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(new Date())} expression={task.timing?.recurrenceText}/>
         {editing === task.key && <div className="review-edit-fields">
           <label>Pendiente<input autoFocus required maxLength={200} value={task.title} onChange={event => update(task.key, { title: event.target.value })}/></label>

@@ -1,3 +1,4 @@
+import { detectReminderLead } from './reminder-lead';
 import { actionWordPattern, findAction, hasTemporalExpression, isActionIntroduction, isClauseIntroduction, normalize, stripTemporal } from './spanish';
 
 export type Clause = { text: string; start: number; end: number; group: number; inferred?: boolean };
@@ -35,6 +36,10 @@ export function segmentConversation(source: string): Clause[] {
     const end = cut + boundary[0].length;
     const right = source.slice(end);
     if (!right.trim()) continue;
+    // A reminder modifier belongs to the preceding task, even when a later
+    // clause contains an action head. Do not split at 'y avísame ... antes'.
+    const reminderPrefix = normalize(right).trim().match(/^(?:avisame|recuerdame|notificame)\s+[^,;.!?\n]*?\bantes\b/);
+    if (reminderPrefix && detectReminderLead(reminderPrefix[0]).minutes !== null) continue;
     const head = findAction(right);
     const marker = normalize(boundary[0]).trim();
     const hard = /[;.!?\n]/.test(marker);

@@ -102,7 +102,7 @@ describe('señales sin funcionalidades simuladas', () => {
   it('hora se detecta pero no se guarda como recordatorio', () => {
     expect(parse('Ir mañana a las 9 pm')).toMatchObject({ date: { value: '2026-12-05' }, signals: { time: '21:00' } });
     expect(parse('Ir a las 25:99').signals.time).toBeNull();
-    expect(parse('Ir mañana a las 09:30').hints.join(' ')).toContain('No se enviará una notificación');
+    expect(parse('Ir mañana a las 09:30').signals.reminderLeadMinutes).toBeUndefined();
   });
   it('contextos se detectan sin permisos o geolocalización', () => {
     expect(parse('Revisar reporte en la oficina con la computadora').signals.contexts).toEqual(['Oficina', 'Computadora']);

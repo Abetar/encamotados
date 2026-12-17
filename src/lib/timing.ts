@@ -11,6 +11,7 @@ export const taskTimingSchema = z.object({
   timeSuggested: z.boolean().optional(),
   timeNeedsClarification: z.boolean().optional(),
   dueRelation: z.enum(['AT', 'BEFORE']).optional(),
+  reminderLeadMinutes: z.number().int().min(0).max(10080).optional(),
   reminderRequested: z.boolean().default(false),
   condition: z.string().trim().max(1000).optional(),
   recurrenceText: z.string().trim().max(200).optional(),
@@ -19,13 +20,13 @@ export type TaskTiming = z.infer<typeof taskTimingSchema>;
 
 export function inferredTiming(title: string, timezone: string, interpretation: Interpretation, dates?: { dueOn: string | null; plannedOn: string | null }): TaskTiming | null {
   const text = title.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const reminderRequested = /\b(?:recuerdame|acuerdate|recordatorio|avisame)\b/.test(text);
+  const reminderRequested = interpretation.signals.reminderLeadMinutes !== undefined || /\b(?:recuerdame|acuerdate|recordatorio|avisame)\b/.test(text);
   const recurrenceText = interpretation.signals.recurrence ? title.match(/\bcada\b.*|\b(?:todos los|diariamente|semanalmente|mensualmente)\b.*/i)?.[0] : undefined;
   const time = interpretation.signals.time;
   if (!time && !reminderRequested && !recurrenceText && !interpretation.signals.timeAmbiguous) return null;
   const field = dates?.plannedOn && !dates.dueOn ? 'plannedTime' : dates?.dueOn ? 'dueTime'
     : interpretation.date?.field === 'dueOn' || interpretation.signals.timeRelation === 'before' ? 'dueTime' : 'plannedTime';
-  return { timezone, reminderRequested, ...(interpretation.signals.timeSuggested ? { timeSuggested: true } : {}), ...(interpretation.signals.timeAmbiguous ? { timeNeedsClarification: true } : {}), ...(time ? { [field]: time, ...(interpretation.signals.timeApproximate ? { [`${field}Approximate`]: true } : {}) } : {}), ...(field === 'dueTime' && interpretation.signals.timeRelation === 'before' ? { dueRelation: 'BEFORE' as const } : {}), ...(recurrenceText ? { recurrenceText } : {}) };
+  return { timezone, reminderRequested, ...(interpretation.signals.reminderLeadMinutes !== undefined ? { reminderLeadMinutes: interpretation.signals.reminderLeadMinutes } : {}), ...(interpretation.signals.timeSuggested ? { timeSuggested: true } : {}), ...(interpretation.signals.timeAmbiguous ? { timeNeedsClarification: true } : {}), ...(time ? { [field]: time, ...(interpretation.signals.timeApproximate ? { [`${field}Approximate`]: true } : {}) } : {}), ...(field === 'dueTime' && interpretation.signals.timeRelation === 'before' ? { dueRelation: 'BEFORE' as const } : {}), ...(recurrenceText ? { recurrenceText } : {}) };
 }
 
 export function formatTaskTime(timing: TaskTiming | null | undefined, field: 'dueTime' | 'plannedTime'): string {

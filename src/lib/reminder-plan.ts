@@ -22,6 +22,7 @@ export function reminderDeliveryStatus(
 
 export type Schedulable = {
   title?: string;
+  recurrenceId?: string | null;
   status: string;
   dueOn: string | null;
   plannedOn: string | null;
@@ -70,14 +71,15 @@ export function reminderPlan(
       at = localInstant(day, time ?? prefs.defaultTime, zone);
       if (at && time) {
         const eventAt = at;
-        const leadAt = new Date(eventAt.getTime() - prefs.leadMinutes * 60_000);
+        const leadMinutes = timing?.reminderLeadMinutes ?? (task.recurrenceId && prefs.recurringLeadEnabled ? prefs.leadMinutes : 0);
+        const leadAt = new Date(eventAt.getTime() - leadMinutes * 60_000);
         const effectiveLead = outsideQuiet(leadAt, zone, prefs);
         const effectiveEvent = outsideQuiet(eventAt, zone, prefs);
         const sameLead = Boolean(previous?.at && effectiveLead && previous.at.getTime() === effectiveLead.getTime());
         const keepFallback = Boolean(previous?.at && effectiveEvent && !sameLead && previous.at.getTime() === effectiveEvent.getTime());
         // Preserve an already committed fallback during callback/recovery. A
         // missed, previously scheduled lead stays eligible for ordinary catch-up.
-        if (prefs.leadMinutes > 0 && (keepFallback || (!allowDue && (!previous || previous.at !== null) && !sameLead && effectiveLead && effectiveLead <= now && eventAt > now))) {
+        if (leadMinutes > 0 && (keepFallback || (!allowDue && (!previous || previous.at !== null) && !sameLead && effectiveLead && effectiveLead <= now && eventAt > now))) {
           at = eventAt; reason = 'LEAD_WINDOW_PASSED';
         } else at = leadAt;
       }

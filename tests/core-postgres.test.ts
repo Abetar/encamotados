@@ -52,7 +52,7 @@ it.runIf(process.env.RUN_DATABASE_TESTS === "1")(
                 dueOn: "2027-01-15",
                 timing: {
                   timezone: owner.timezone,
-                  dueTime: "10:35",
+                  dueTime: "10:35", reminderLeadMinutes: 30,
                 },
                 ...extra,
               }),
@@ -896,7 +896,7 @@ it.runIf(process.env.RUN_DATABASE_TESTS === '1')('PostgreSQL: aviso automático 
     const owner = await db.user.create({ data: { timezone: 'America/Mexico_City', reminderPreferences: prefs } }); ownerId = owner.id;
     for (let i = 0; i < 3; i++) await db.pushSubscription.create({ data: { ownerId: owner.id, endpoint: `https://fcm.googleapis.com/synthetic/${owner.id}/${i}`, p256dh: 'A'.repeat(87), auth: 'B'.repeat(22) } });
     const now = new Date('2027-01-17T19:34:00Z');
-    const task = await db.$transaction(tx => createManagedTask(tx, owner.id, taskInput.parse({ title: 'QA aviso corto', plannedOn: '2027-01-17', timing: { timezone: 'America/Mexico_City', plannedTime: '13:37', reminderRequested: false } }), undefined, now), { timeout: 30_000 });
+    const task = await db.$transaction(tx => createManagedTask(tx, owner.id, taskInput.parse({ title: 'QA aviso corto', plannedOn: '2027-01-17', timing: { timezone: 'America/Mexico_City', plannedTime: '13:37', reminderRequested: false, reminderLeadMinutes: 30 } }), undefined, now), { timeout: 30_000 });
     const row = await db.reminder.findUniqueOrThrow({ where: { taskId_kind: { taskId: task.id, kind: 'TASK' } } });
     expect(row.state).toBe('PENDING'); expect(row.reason).toBe('LEAD_WINDOW_PASSED'); expect(row.dueAt?.toISOString()).toBe('2027-01-17T19:37:00.000Z');
     const send = vi.fn().mockResolvedValue({});
@@ -905,5 +905,21 @@ it.runIf(process.env.RUN_DATABASE_TESTS === '1')('PostgreSQL: aviso automático 
     expect((await db.reminder.findUniqueOrThrow({ where: { id: row.id } })).state).toBe('SENT');
     await runReminderTick(db, send, new Date('2027-01-17T19:38:00Z'), owner.id);
     expect(send).toHaveBeenCalledTimes(3);
+  } finally { if (ownerId) await db.user.deleteMany({ where: { id: ownerId } }); }
+}, 90_000);
+
+
+it.runIf(process.env.RUN_DATABASE_TESTS === '1')('PostgreSQL: anticipación propia se conserva en la siguiente repetición', async () => {
+  let ownerId: string | undefined;
+  try {
+    const prefs = { ...preferencesOf(null), automatic: true, quietEnabled: false, recurringLeadEnabled: true, leadMinutes: 20 };
+    const owner = await db.user.create({ data: { timezone: 'America/Mexico_City', reminderPreferences: prefs } }); ownerId = owner.id;
+    const now = new Date('2027-01-17T19:00:00Z');
+    const parent = await db.$transaction(tx => createManagedTask(tx, owner.id, taskInput.parse({ title: 'QA anticipación recurrente', plannedOn: '2027-01-17', timing: { timezone: 'America/Mexico_City', plannedTime: '14:00', reminderLeadMinutes: 5 }, repeat: { frequency: 'DAILY', startOn: '2027-01-17' } }), undefined, now), { timeout: 30_000 });
+    expect((await db.reminder.findUniqueOrThrow({ where: { taskId_kind: { taskId: parent.id, kind: 'TASK' } } })).dueAt?.toISOString()).toBe('2027-01-17T19:55:00.000Z');
+    await db.$transaction(tx => updateManagedTask(tx, parent.id, owner.id, { status: 'DONE' }, now), { timeout: 30_000 });
+    const child = await db.task.findFirstOrThrow({ where: { ownerId: owner.id, recurrenceId: parent.recurrenceId, status: 'OPEN' } });
+    expect((child.timing as { reminderLeadMinutes?: number }).reminderLeadMinutes).toBe(5);
+    expect((await db.reminder.findUniqueOrThrow({ where: { taskId_kind: { taskId: child.id, kind: 'TASK' } } })).dueAt?.toISOString()).toBe('2027-01-18T19:55:00.000Z');
   } finally { if (ownerId) await db.user.deleteMany({ where: { id: ownerId } }); }
 }, 90_000);

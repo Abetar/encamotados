@@ -30,6 +30,6 @@ describe('horas sugeridas por contexto laboral', () => {
     expect(task.timing).toMatchObject({ plannedTime: '14:00', timeSuggested: true, timezone: 'America/Mexico_City' });
     expect(task.warnings.join(' ')).toContain('hora sugerida');
     const plan = reminderPlan({ ...task, status: 'OPEN', followUpOn: null, reminderMode: 'AUTO', manualReminderAt: null }, { ...preferencesOf(null), automatic: true }, 'America/Mexico_City', 'TASK', now);
-    expect(plan.at?.toISOString()).toBe('2026-12-12T19:30:00.000Z');
+    expect(plan.at?.toISOString()).toBe('2026-12-12T20:00:00.000Z');
   });
 });
