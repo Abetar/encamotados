@@ -28,3 +28,13 @@ it.each([['Pagar internet antes de las 2 el día de hoy', 'NEEDS_TIME'], ['Pagar
   const plan = reminderPlan({ ...candidate, status: 'OPEN', followUpOn: null, reminderMode: 'INHERIT', manualReminderAt: null }, { ...preferencesOf(null), automatic: true, quietEnabled: false }, zone, 'TASK', now);
   expect(plan.reason).toBe(reason); if (!reason) expect(plan.at?.toISOString()).toBe('2026-12-12T19:30:00.000Z');
 });
+
+it('fecha límite no activa aviso sin consentimiento; solicitud explícita sí lo programa', () => {
+ const now = new Date('2026-12-17T15:00:00Z'), zone = 'America/Mexico_City';
+ const candidate = runCapture({ source: 'dictation', text: 'Cobrar al cliente hoy antes de las dos', timezone: zone, now }).candidates[0];
+ const task = { ...candidate, status: 'OPEN', followUpOn: null, reminderMode: 'INHERIT', manualReminderAt: null };
+ expect(candidate.timing?.dueTime).toBe('14:00');
+ expect(reminderPlan(task, preferencesOf(null), zone, 'TASK', now).reason).toBe('DISABLED');
+ const enabled = { ...task, timing: { ...task.timing!, reminderRequested: true } };
+ expect(reminderPlan(enabled, preferencesOf(null), zone, 'TASK', now).at?.toISOString()).toBe('2026-12-17T19:30:00.000Z');
+});

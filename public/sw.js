@@ -15,6 +15,11 @@ self.addEventListener('fetch', event => {
 });
 self.addEventListener('push', event => event.waitUntil((async () => {
   let data; try { data = event.data?.json(); } catch { return; }
+  if (data?.type === 'PUSH_TEST') {
+    if (typeof data.expiresAt !== 'number' || data.expiresAt < Date.now() || data.expiresAt > Date.now() + 65_000) return;
+    await self.registration.showNotification('Encamotados · prueba', { body: '¡Aquí está tu camote! Este dispositivo recibe notificaciones push.', icon: '/icons/icon-192.png', badge: '/icons/badge.png', tag: 'encamotados-push-test', data: { url: '/app' } });
+    return;
+  }
   if (typeof data?.token !== 'string' || data.token.length > 100) return;
   // Validate the current authenticated owner and task state at display time.
   // Queued messages from a logged-out account or cancelled reminder are dropped.

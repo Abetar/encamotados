@@ -31,9 +31,9 @@ import { DictationButton } from './dictation-button';
 import { CaptureSurface } from './capture-surface';
 import { formatTaskTime, inferredTiming } from '@/lib/timing';
 
-type Props = { tasks: TaskDTO[]; name: string; today: string; timezone: string; deliveryReady?: boolean; workSchedule?: WorkSchedule };
+type Props = { tasks: TaskDTO[]; name: string; today: string; timezone: string; deliveryReady?: boolean; automaticReminders?: boolean; workSchedule?: WorkSchedule };
 
-export function Dashboard({ tasks, name, today, timezone, deliveryReady = false, workSchedule = defaultWorkSchedule }: Props) {
+export function Dashboard({ tasks, name, today, timezone, deliveryReady = false, automaticReminders = false, workSchedule = defaultWorkSchedule }: Props) {
   const router = useRouter();
   const [captureRepeat, setCaptureRepeat] = useState<RepeatSpec | null>(null);
   const [scheduleEditor, setScheduleEditor] = useState<{ task: TaskDTO; mode: 'reminder' | 'repeat' | 'followup' } | null>(null);
@@ -250,7 +250,7 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false,
           if (editing !== 'new' && await mutate(`/api/tasks/${editing.id}`, 'DELETE')) { setEditing(null); setNotice('Pendiente eliminado.'); }
         }} />}
       {scheduleEditor && <TaskScheduleDialog task={scheduleEditor.task} mode={scheduleEditor.mode} today={today} timezone={timezone} busy={pending} error={error} onClose={() => { if (!pending) { setScheduleEditor(null); setError(''); } }} onSave={async body => { if (await mutate(`/api/tasks/${scheduleEditor.task.id}`, 'PATCH', body)) { setScheduleEditor(null); setNotice('Programación actualizada.'); } }}/>}
-      {review && <CaptureReview key={review.requestId} result={review.result} timezone={timezone} busy={pending} error={error} onClose={() => { if (!pending) { setReview(null); setCaptureOpen(true); } }} onSave={saveReview}/>}
+      {review && <CaptureReview automaticReminders={automaticReminders} deliveryReady={deliveryReady} key={review.requestId} result={review.result} timezone={timezone} busy={pending} error={error} onClose={() => { if (!pending) { setReview(null); setCaptureOpen(true); } }} onSave={saveReview}/>}
     </div>
   );
 }

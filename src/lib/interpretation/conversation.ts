@@ -91,7 +91,7 @@ export function interpretConversation(originalText: string, timezone: string, no
     if (clock.timeAmbiguous) warnings.push('Hora sin am/pm: puedes aclararla o conservar la expresión sin programar avisos.');
     if (condition) warnings.push('La condición se conservará; la app no puede comprobar si se cumplió.');
     if (recurrence) warnings.push('Repetición detectada; todavía no se ejecuta automáticamente.');
-    if (timing.reminderRequested) warnings.push('Recordatorio solicitado; aún no existe entrega de notificaciones.');
+    if (timing.reminderRequested && (!date || !clock.time)) warnings.push('Para programar el aviso, revisa que tenga un día y una hora claros.');
     if (clock.timeAmbiguous) {
       // Preserve unresolved clock words: they must not vanish when the title is shortened.
       const expression = clockReference === 'varias horas' ? null : clockReference;

@@ -7,12 +7,14 @@ type Config = { preferences: ReminderPreferences; devices: Array<{ id: string; l
 export function NotificationPreferences() {
   const [config, setConfig] = useState<Config | null>(null), [prefs, setPrefs] = useState(preferencesOf(null));
   const [busy, setBusy] = useState(false), [message, setMessage] = useState(''), [permission, setPermission] = useState(''), [supported, setSupported] = useState(false);
+  const [localDeviceId, setLocalDeviceId] = useState<string | null>(null);
   const [deviceHere, setDeviceHere] = useState<boolean | null>(null), [needsInstall, setNeedsInstall] = useState(false);
   async function load() {
     const response = await fetch('/api/notifications/settings', { cache: 'no-store' }); if (!response.ok) throw new Error('No pudimos cargar los avisos.');
     const data: Config = await response.json(); setConfig(data); setPrefs(data.preferences);
     setPermission('Notification' in window ? Notification.permission : 'unsupported');
     setNeedsInstall((/iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) && !window.matchMedia('(display-mode: standalone)').matches && !(navigator as Navigator & { standalone?: boolean }).standalone);
+    setLocalDeviceId(null);
     try {
       const registration = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration('/') : undefined;
       const subscription = await registration?.pushManager?.getSubscription();
@@ -20,7 +22,8 @@ export function NotificationPreferences() {
       else {
         const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(subscription.endpoint));
         const fingerprint = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
-        setDeviceHere(data.devices.some(device => device.fingerprint === fingerprint));
+        const device = data.devices.find(device => device.fingerprint === fingerprint);
+        setDeviceHere(Boolean(device)); setLocalDeviceId(device?.id ?? null);
       }
     } catch { setDeviceHere(null); }
   }
@@ -44,6 +47,15 @@ export function NotificationPreferences() {
     {needsInstall ? <p>En iPhone, abre Encamotados desde el ícono instalado en Inicio para activar avisos. <a href="/instalar#iphone" className="text-button purple">Ver cómo instalar</a></p> : !supported && <p>Este navegador no ofrece Web Push. Los pendientes siguen disponibles.</p>}
     {config && (!config.publicKey || !config.runnerConfigured) && <p className="alert">La programación se guarda, pero falta configurar los envíos o el ejecutor del servidor. Todavía no se garantiza entrega.</p>}
     <div className="dialog-actions"><button className="button secondary" disabled={busy || needsInstall || !supported || !config?.publicKey || permission === 'denied'} onClick={() => void action(enable)}>Activar en este dispositivo</button><button className="text-button" disabled={busy || !supported} onClick={() => void action(async () => { await revokeLocalPush(); await load(); setMessage('Avisos desactivados en este dispositivo.'); })}>Desactivar aquí</button></div>
+    <p className="settings-help">Registrar el dispositivo permite recibir avisos. Para programarlos, activa los recordatorios automáticos o elige un aviso en cada pendiente.</p>
+    <button type="button" className="text-button purple" disabled={busy || !localDeviceId || permission !== 'granted'} onClick={() => void action(async () => {
+      const registration = await navigator.serviceWorker.getRegistration('/'); await registration?.update();
+      if (registration?.waiting) { registration.waiting.postMessage({ type: 'ACTIVATE_UPDATE' }); throw new Error('Actualizamos las notificaciones. Recarga esta página y repite la prueba.'); }
+      const response = await fetch('/api/push/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subscriptionId: localDeviceId }) });
+      const result = await response.json(); if (!response.ok) { if (response.status === 410) await load(); throw new Error(result.error); }
+      setMessage(result.message);
+    })}>Enviar prueba a este dispositivo</button>
+    <p className="settings-help">La prueba es inmediata y comprueba el envío al teléfono; el horario y el ejecutor se verifican aparte.</p>
     {permission === 'denied' && <p>El permiso está bloqueado; puedes cambiarlo en la configuración del sitio. No volveremos a pedirlo automáticamente.</p>}
     <details className="settings-advanced"><summary>Personalizar mis recordatorios</summary><form onSubmit={event => { event.preventDefault(); void action(async () => { const response = await fetch('/api/notifications/settings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(prefs) }); if (!response.ok) throw new Error((await response.json()).error); await load(); setMessage('Preferencias guardadas. Se recalcularán los próximos avisos.'); }); }}><fieldset disabled={busy || !config} className="review-fieldset">
       <p className="settings-help">Horario laboral en tu zona horaria. Ayuda a sugerir am/pm al capturar tareas de trabajo; siempre puedes corregirlo.</p>
