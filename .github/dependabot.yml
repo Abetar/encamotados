@@ -5,6 +5,20 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    groups:
+      prisma:
+        patterns:
+          - prisma
+          - '@prisma/client'
+        update-types:
+          - minor
+          - patch
+    # Prisma major upgrades need a coordinated schema/runtime migration.
+    ignore:
+      - dependency-name: prisma
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@prisma/client'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
