@@ -52,5 +52,5 @@ export function selectTasks(tasks: TaskDTO[], view: string, today: string, query
     if (view === 'overdue' && (!task.dueOn || task.dueOn >= today)) return false;
     if (view === 'inbox' && (task.dueOn || task.plannedOn)) return false;
     return `${task.title} ${task.description} ${task.category}`.toLocaleLowerCase('es').includes(query.toLocaleLowerCase('es'));
-  }).sort((a,b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
+  }).sort((a,b) => Number(b.priority === 'HIGH') - Number(a.priority === 'HIGH') || (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
 }

@@ -81,3 +81,11 @@ QA Chromium: editor320/390px scrollWidth=clientWidth, scrollbar:none móvil y sc
 - Validación: 368 pruebas aprobadas, 9 integraciones DB omitidas; TypeScript aprobado. QA temporal Chrome Pixel 9 confirmó entrada touch y completar con diagonal; dos dictados simulados consecutivos usaron una instancia sin bloqueo. El intento vertical no cambió estado; scroll físico y micrófono real iOS/Android pendientes. Fixture QA eliminado. Sin cambios parser, DB, scheduler ni audio almacenado.
 
 Build Webpack de producción aprobado, sin ruta QA. Publicación autorizada por continuidad de las correcciones móviles.
+
+## Personalización y enfoque por prioridad
+- Ícono Palette junto a instalación abre diálogo coherente con la app: pills, superficies redondeadas, vista previa, Guardar/Cancelar/Restablecer y footer accesible al desplazar. Cinco paletas compatibles con claro/oscuro, foto JPG/PNG/WebP local y overlay 35–100%; tarjetas opacas para legibilidad. Persistencia por navegador, no sincronizada entre dispositivos/cuentas. No se suben fotos: se recodifican JPEG <=1600px y <=950000 caracteres, entrada <=12MB; errores de formato/espacio visibles y cancelación revierte preview.
+- selectTasks ordena HIGH primero y recientes dentro de cada grupo. Borde rojizo/bandera + etiqueta textual; pill Prioridad alta junto al filtro, combina con vista/búsqueda/categoría y conserva elección local. No cambia la prioridad de datos existentes.
+- Nuevos: lib/appearance.ts, components/personalization.tsx, app/personalization.css, tests/appearance.test.ts. Sin migraciones, dependencias, parser ni scheduler modificados.
+- QA: 372 pruebas aprobadas, 9 DB omitidas; TypeScript aprobado. Navegador con datos sintéticos: orden/filtro, foto local, overlay, persistencia tras recargar y cancelar que revierte; modo oscuro, 320/390px sin overflow horizontal y Guardar visible. Selector nativo Chrome tuvo fallo de automatización; upload validado en navegador integrado. Fixture/servidor QA retirados. Falta aceptación física iOS/Android; no se usaron tareas reales.
+
+Compilación Webpack de producción aprobada con TypeScript; ruta QA ausente. Publicación solicitada explícitamente por el usuario.

@@ -10,6 +10,7 @@ import './motion.css';
 import './capture-review.css';
 import './capture-surface.css';
 import './polish.css';
+import './personalization.css';
 import './instalar/install.css';
 export const metadata: Metadata = {
   icons: { apple: [{ url: '/apple-touch-icon.png?v=brand-1', sizes: '180x180', type: 'image/png' }] },

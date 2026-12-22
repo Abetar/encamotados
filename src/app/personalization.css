@@ -1,0 +1,58 @@
+/* Personal space: scoped palette, a quiet photo behind opaque task surfaces. */
+.everyday-app { position:relative; isolation:isolate; }
+.everyday-app::before { content:''; position:fixed; inset:0; z-index:-1; pointer-events:none; background-image:linear-gradient(color-mix(in srgb,var(--surface) var(--wallpaper-overlay,88%),transparent),color-mix(in srgb,var(--surface) var(--wallpaper-overlay,88%),transparent)),var(--wallpaper,none); background-size:cover; background-position:center; }
+.everyday-app[data-accent=ocean] { --purple:#176c9b; --soft:#e6f1f8; }
+.everyday-app[data-accent=forest] { --purple:#28704f; --soft:#e8f3eb; }
+.everyday-app[data-accent=rose] { --purple:#a52f67; --soft:#f9e9f0; }
+.everyday-app[data-accent=clay] { --purple:#a64b2b; --soft:#f9ece5; }
+[data-theme=dark] .everyday-app[data-accent=ocean] { --purple:#89c9f2; --soft:#203444; }
+[data-theme=dark] .everyday-app[data-accent=forest] { --purple:#94d5b0; --soft:#233c30; }
+[data-theme=dark] .everyday-app[data-accent=rose] { --purple:#f0a0c7; --soft:#442637; }
+[data-theme=dark] .everyday-app[data-accent=clay] { --purple:#f0b093; --soft:#432e26; }
+.list-filter-actions { display:flex; align-items:center; gap:8px; }
+.high-priority-pill { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px; padding:9px 13px; border:1px solid var(--line); border-radius:999px; background:var(--bg); color:var(--muted); font-size:.8rem; white-space:nowrap; }
+.high-priority-pill.selected { background:var(--priority-soft); color:var(--priority-red); border-color:var(--priority-red); }
+.everyday-app { --priority-red:#b53240; --priority-soft:#fff0f1; }
+[data-theme=dark] .everyday-app { --priority-red:#ffacb4; --priority-soft:#42272e; }
+.pending-bubble.is-high-priority:not(.is-done) { border-color:color-mix(in srgb,var(--priority-red) 42%,var(--line)); }
+.everyday-app .bubble-important { display:inline-flex; align-items:center; gap:5px; color:var(--priority-red); background:var(--priority-soft); border-radius:999px; padding:2px 8px; }
+.appearance-dialog { width:min(540px,calc(100% - 28px)); max-height:calc(100dvh - 32px); padding:28px; border-radius:28px; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+.appearance-dialog .dialog-heading { align-items:flex-start; margin-bottom:12px; }
+.appearance-dialog h2 { margin:10px 0 0; font-size:1.75rem; font-weight:650; }
+.appearance-eyebrow { display:flex; align-items:center; gap:7px; font-size:.8rem; font-weight:600; color:var(--purple); }
+.appearance-intro { font-size:.9rem; margin-bottom:20px; }
+.appearance-preview { background-color:var(--surface); background-size:cover; background-position:center; border:1px solid var(--line); border-radius:22px; padding:20px; min-height:142px; display:flex; flex-direction:column; justify-content:center; gap:14px; }
+.appearance-preview-caption { font-size:.75rem; color:var(--muted); }
+.appearance-preview-task { display:flex; align-items:center; gap:12px; background:var(--bg); padding:14px; border-radius:18px; border:1px solid var(--line); font-size:.9rem; }
+.appearance-preview-task small { display:block; font-size:.75rem; }
+.appearance-preview-check { flex-shrink:0; display:grid; place-items:center; width:25px; height:25px; color:var(--purple); background:var(--soft); border-radius:50%; }
+.appearance-section { display:block; min-width:0; border:0; padding:0; margin:24px 0 0; }
+.appearance-section legend,.appearance-section h3 { font-size:.95rem; font-weight:600; margin:0 0 12px; letter-spacing:0; }
+.appearance-section p { font-size:.85rem; margin:0 0 12px; }
+.appearance-section>small { display:block; font-size:.75rem; margin-top:10px; }
+.accent-options { display:flex; flex-wrap:wrap; gap:8px; }
+.accent-option { min-height:44px; display:flex; align-items:center; gap:7px; padding:6px 11px; color:var(--muted); background:var(--surface); border:1px solid transparent; border-radius:999px; font-size:.8rem; }
+.accent-option>span { width:24px; height:24px; border-radius:50%; display:grid; place-items:center; color:white; }
+.accent-option.selected { border-color:var(--purple); color:var(--purple); background:var(--soft); }
+.appearance-photo-actions { display:flex; flex-wrap:wrap; align-items:center; gap:14px; }
+.appearance-dialog .button { border-radius:999px; min-height:44px; padding:10px 17px; font-size:.85rem; }
+.appearance-upload { position:relative; cursor:pointer; overflow:hidden; }
+.appearance-upload input { position:absolute; inset:0; opacity:0; cursor:pointer; }
+.appearance-upload:focus-within { outline:3px solid var(--purple); outline-offset:3px; }
+.appearance-upload.is-busy { opacity:.6; }
+.appearance-intensity { font-size:.95rem; font-weight:600; }
+.appearance-intensity output { float:right; font-size:.85rem; color:var(--purple); }
+.appearance-intensity input { display:block; width:100%; margin:14px 0 7px; padding:0; min-height:32px; border:0; accent-color:var(--purple); background:transparent; }
+.appearance-intensity>span { display:flex; justify-content:space-between; font-weight:400; }
+.appearance-intensity>small { font-weight:400; }
+.appearance-footer { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-top:24px; padding-top:18px; border-top:1px solid var(--line); }
+.appearance-footer>div { display:flex; gap:18px; align-items:center; }
+@media(max-width:420px) { .everyday-header { flex-wrap:wrap; gap:6px; } .everyday-header-actions { margin-left:auto; } .everyday-list-heading { flex-wrap:wrap; gap:10px; } .list-filter-actions { margin-left:auto; } .appearance-dialog { padding:22px 20px; scrollbar-width:none; } .appearance-dialog::-webkit-scrollbar { display:none; } .appearance-footer { gap:10px; } .appearance-footer>div { margin-left:auto; } }
+
+.appearance-dialog { position:fixed; inset:0; margin:auto; }
+.appearance-dialog label.appearance-upload { display:inline-flex; flex-direction:row; align-items:center; gap:8px; margin:0; }
+.appearance-dialog label.appearance-intensity { display:block; }
+@media(max-width:420px) { .everyday-header { padding-left:12px; padding-right:12px; } .everyday-header .brand { font-size:1.02rem; } .everyday-header-actions { gap:0; } .everyday-header-actions .icon-button,.everyday-header-actions .app-install-link { width:40px; } }
+
+.appearance-footer { position:sticky; bottom:-28px; z-index:2; background:var(--bg); padding-bottom:20px; box-shadow:0 -12px 18px var(--bg); }
+@media(max-width:420px) { .appearance-footer { bottom:-22px; padding-bottom:16px; } }

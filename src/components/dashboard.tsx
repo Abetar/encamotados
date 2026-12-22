@@ -9,8 +9,9 @@ import { animateTaskExit } from '@/lib/task-motion';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Check, LoaderCircle, Plus, Search, Settings2, SlidersHorizontal, Smartphone, X } from 'lucide-react';
+import { Check, LoaderCircle, Plus, Search, Settings2, SlidersHorizontal, Smartphone, Flag, X } from 'lucide-react';
 import { Brand } from './brand';
+import { Personalization } from './personalization';
 import { Theme } from './theme';
 import { copy } from '@/lib/copy';
 import { categories } from '@/lib/categories';
@@ -44,6 +45,9 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false,
   const [arrivals, setArrivals] = useState<string[]>([]);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('');
+  const [highOnly, setHighOnly] = useState(false);
+  useEffect(() => { try { setHighOnly(localStorage.getItem('encamotados-high-only') === 'true'); } catch {} }, []);
+  function toggleHigh() { const next = !highOnly; setHighOnly(next); try { localStorage.setItem('encamotados-high-only', String(next)); } catch {} }
   const [title, setTitle] = useState('');
   const [captureOverrides, setCaptureOverrides] = useState<CaptureOverrides>({});
   const [editorMode, setEditorMode] = useState<'details' | 'date' | 'delete'>('details');
@@ -61,7 +65,7 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false,
   const [captureSource, setCaptureSource] = useState<'text' | 'dictation'>('text');
   const captureRef = useRef<HTMLTextAreaElement>(null);
   const pending = busy || refreshing;
-  const filtered = selectTasks(tasks, view, today, query).filter(task => !category || task.category === category);
+  const filtered = selectTasks(tasks, view, today, query).filter(task => (!category || task.category === category) && (!highOnly || task.priority === 'HIGH'));
   const availableCategories = [...new Set<string>([...categories, ...tasks.map(task => task.category)])];
 
   const interpretation = interpretTask(title, timezone, undefined, workSchedule);
@@ -181,7 +185,7 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false,
       <header className="everyday-header">
         <Brand />
         <div className="everyday-header-actions">
-          <Link href="/instalar" className="app-install-link" aria-label="Cómo instalar Encamotados en mi celular" title="Instalar en Android o iPhone"><Smartphone size={20}/><span>Instalar app</span></Link><Theme />
+          <Link href="/instalar" className="app-install-link" aria-label="Cómo instalar Encamotados en mi celular" title="Instalar en Android o iPhone"><Smartphone size={20}/><span>Instalar app</span></Link><Personalization /><Theme />
           <Link href="/app/preferencias" className="icon-button" aria-label="Preferencias de mi cuenta"><Settings2 size={21} /></Link>
         </div>
       </header>
@@ -219,7 +223,8 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false,
         <section aria-label={copy.nav[view]} aria-busy={pending}>
           <div className="everyday-list-heading">
             <h2>{view === 'all' ? 'Por resolver' : copy.nav[view]} <span>{filtered.length}</span></h2>
-            <button className={showFilters || category || query ? 'icon-button filter-active' : 'icon-button'} aria-label="Buscar y filtrar pendientes" aria-expanded={showFilters} aria-controls="task-filters" onClick={() => setShowFilters(!showFilters)}><SlidersHorizontal size={20} /></button>
+            <div className="list-filter-actions"><button type="button" className={`high-priority-pill ${highOnly ? 'selected' : ''}`} aria-pressed={highOnly} onClick={toggleHigh}><Flag size={15}/>Prioridad alta</button>
+            <button className={showFilters || category || query ? 'icon-button filter-active' : 'icon-button'} aria-label="Buscar y filtrar pendientes" aria-expanded={showFilters} aria-controls="task-filters" onClick={() => setShowFilters(!showFilters)}><SlidersHorizontal size={20} /></button></div>
           </div>
           {showFilters && <div id="task-filters" className="everyday-filters">
             <label className="everyday-search"><Search size={18} /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Buscar algo…" aria-label="Buscar pendiente" /></label>
@@ -229,14 +234,14 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false,
           </div>}
           {!showFilters && (category || query) && <button className="active-filter-summary" onClick={() => setShowFilters(true)}>Filtros activos: {[category, query].filter(Boolean).join(' · ')} · Editar</button>}
 
-          <div key={view} className="task-view-content">{filtered.length === 0 ? <EmptyState view={view} filtered={Boolean(query || category)} hasTasks={tasks.length > 0} onCapture={() => { setCaptureOpen(true); captureRef.current?.focus(); }} /> : <ul className="pending-bubbles">
-            {filtered.map((task, index) => <SwipeTask key={task.id} id={task.id} status={task.status} disabled={pending} onChange={status => void changeStatus(task, status)} style={{ animationDelay: `${Math.min(index, 7) * 35}ms` }} className={`pending-bubble ${task.status === 'DONE' ? 'is-done' : ''} ${arrivals.includes(task.id) ? 'bubble-fresh' : ''}`}>
+          <div key={view} className="task-view-content">{filtered.length === 0 ? <EmptyState view={view} filtered={Boolean(query || category || highOnly)} hasTasks={tasks.length > 0} onCapture={() => { setCaptureOpen(true); captureRef.current?.focus(); }} /> : <ul className="pending-bubbles">
+            {filtered.map((task, index) => <SwipeTask key={task.id} id={task.id} status={task.status} disabled={pending} onChange={status => void changeStatus(task, status)} style={{ animationDelay: `${Math.min(index, 7) * 35}ms` }} className={`pending-bubble ${task.priority === 'HIGH' ? 'is-high-priority' : ''} ${task.status === 'DONE' ? 'is-done' : ''} ${arrivals.includes(task.id) ? 'bubble-fresh' : ''}`}>
               <button disabled={pending} className="bubble-check" aria-label={task.status === 'DONE' ? `Reabrir ${task.title}` : `Completar ${task.title}`} onClick={async () => {
                 await changeStatus(task, task.status === 'DONE' ? 'OPEN' : 'DONE');
               }}><span>{task.status === 'DONE' && <Check size={16} />}</span></button>
               <button className="bubble-content" aria-label={`Editar ${task.title}`} onClick={() => openEditor(task)}>
                 <strong>{task.title}</strong>
-                <span className="bubble-meta"><span className="bubble-category">{task.category}</span>{task.dueOn && <span className={task.dueOn < today && task.status === 'OPEN' ? 'overdue-text' : ''}>Límite: {formatDate(task.dueOn)}</span>}{task.plannedOn && <span>Planeado: {formatDate(task.plannedOn)}</span>}{task.estimateMinutes && <span>{task.estimateMinutes} min</span>}{task.priority === 'HIGH' && <span className="bubble-important">Importante</span>}</span>
+                <span className="bubble-meta"><span className="bubble-category">{task.category}</span>{task.dueOn && <span className={task.dueOn < today && task.status === 'OPEN' ? 'overdue-text' : ''}>Límite: {formatDate(task.dueOn)}</span>}{task.plannedOn && <span>Planeado: {formatDate(task.plannedOn)}</span>}{task.estimateMinutes && <span>{task.estimateMinutes} min</span>}{task.priority === 'HIGH' && <span className="bubble-important"><Flag size={13}/>Prioridad alta</span>}</span>
                 {(task.timing?.dueTime || task.timing?.plannedTime) && <span className="bubble-meta">{task.timing?.dueTime && `Límite ${task.timing.dueRelation === 'BEFORE' ? 'antes de ' : ''}${formatTaskTime(task.timing, 'dueTime')}`}{task.timing?.plannedTime && ` Planeado ${formatTaskTime(task.timing, 'plannedTime')}`}</span>}
                 {task.followUpOn && <span className="bubble-meta">Seguimiento: {formatDate(task.followUpOn)}</span>}{task.repeat && <span className="bubble-meta">Se repite</span>}{task.reminders?.filter(row => row.state !== 'CANCELLED' || row.reason === 'PASSED').map(row => <span key={row.kind} className="bubble-meta schedule-summary">{row.state === 'PENDING' && row.dueAt ? `Aviso: ${new Intl.DateTimeFormat('es-MX', { dateStyle: 'short', timeStyle: 'short', timeZone: timezone }).format(new Date(row.dueAt))}` : row.state === 'SENT' ? 'Enviado al servicio push' : row.state === 'FAILED' ? 'Aviso fallido: puedes reprogramarlo' : row.state === 'PROCESSING' ? 'Preparando aviso' : reminderBlockExplanation(row.reason)}</span>)}
               </button>
