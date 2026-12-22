@@ -40,5 +40,10 @@
     "tailwindcss": "^4.0.0",
     "typescript": "^5.9.0",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.1"
+    }
   }
 }
