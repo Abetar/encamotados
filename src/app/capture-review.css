@@ -13,7 +13,7 @@
 .review-candidate-heading { display: flex; align-items: center; gap: 3px; }
 .review-candidate-heading strong { min-width: 0; flex: 1; font-weight: 500; overflow-wrap: anywhere; }
 .review-pills { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0; }
-.review-pills span { border-radius: 20px; padding: 4px 10px; background: var(--soft); color: var(--purple); font-size: .85rem; }
+.review-pills>span:not(.priority-select) { border-radius: 20px; padding: 4px 10px; background: var(--soft); color: var(--purple); font-size: .85rem; }
 .review-edit-fields { padding-top: 12px; }
 .review-condition { font-size: .9rem; color: var(--ink); margin: 5px 0; }
 .review-original { margin-top: 20px; border-top: 1px solid var(--line); padding-top: 10px; }

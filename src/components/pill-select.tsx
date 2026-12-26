@@ -1,15 +1,15 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 
-type Option = { value: string; label: string };
+type Option = { value: string; label: string; icon?: ReactNode };
 type Props = {
   label: string; value: string; options: readonly Option[];
-  onChange: (value: string) => void; name?: string; id?: string;
+  onChange: (value: string) => void; name?: string; id?: string; iconOnly?: boolean; disabled?: boolean;
 };
 
-export function PillSelect({ label, value, options, onChange, name, id }: Props) {
+export function PillSelect({ label, value, options, onChange, name, id, iconOnly = false, disabled = false }: Props) {
   const generatedId = useId();
   const listId = `${generatedId}-options`;
   const root = useRef<HTMLSpanElement>(null);
@@ -40,11 +40,11 @@ export function PillSelect({ label, value, options, onChange, name, id }: Props)
     trigger.current?.focus();
   }
 
-  return <span ref={root} className="pill-select" onBlur={event => {
+  return <span ref={root} className={`pill-select ${iconOnly ? 'pill-select-icons' : ''}`} onBlur={event => {
     if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
   }}>
     {name && <input type="hidden" name={name} value={value} />}
-    <button ref={trigger} id={id} type="button" className="pill-select-trigger" role="combobox" aria-label={label}
+    <button ref={trigger} id={id} type="button" className="pill-select-trigger" role="combobox" aria-label={iconOnly ? `${label}: ${options[selected]?.label}` : label} disabled={disabled} title={iconOnly ? `${label}: ${options[selected]?.label}` : undefined}
       aria-haspopup="listbox" aria-expanded={open} aria-controls={listId}
       aria-activedescendant={open ? `${listId}-${active}` : undefined}
       onClick={() => { setActive(selected); setOpen(!open); }}
@@ -65,13 +65,13 @@ export function PillSelect({ label, value, options, onChange, name, id }: Props)
           if (index >= 0) { event.preventDefault(); setOpen(true); setActive(index); }
         }
       }}>
-      <span>{options[selected]?.label ?? value}</span><ChevronDown size={16} aria-hidden="true" />
+      <span>{iconOnly ? options[selected]?.icon : options[selected]?.label ?? value}</span><ChevronDown size={16} aria-hidden="true" />
     </button>
     {open && <span ref={list} id={listId} role="listbox" aria-label={label} className="pill-select-menu">
       {options.map((option, index) => <span key={option.value} id={`${listId}-${index}`} role="option"
-        aria-selected={option.value === value} className={`pill-select-option ${active === index ? 'is-active' : ''}`}
+        aria-selected={option.value === value} aria-label={iconOnly ? option.label : undefined} title={iconOnly ? option.label : undefined} className={`pill-select-option ${active === index ? 'is-active' : ''}`}
         onPointerMove={() => setActive(index)} onMouseDown={event => event.preventDefault()} onClick={event => { event.preventDefault(); choose(index); }}>
-        <span>{option.label}</span>{option.value === value && <Check size={16} aria-hidden="true" />}
+        <span>{iconOnly ? <>{option.icon}<span className="sr-only">{option.label}</span></> : option.label}</span>{option.value === value && <Check size={16} aria-hidden="true" />}
       </span>)}
     </span>}
   </span>;

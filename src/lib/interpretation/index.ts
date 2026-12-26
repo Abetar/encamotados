@@ -1,3 +1,4 @@
+import { recommendPriority } from './priority';
 import { detectReminderLead } from './reminder-lead';
 import { recommendCategory } from '../categories';
 import { todayIn } from '../tasks';
@@ -42,7 +43,7 @@ export function interpretTask(title: string, timezone: string, now = new Date(),
     [/\ben casa\b/, 'Casa'], [/\ben (?:la )?oficina\b/, 'Oficina'],
     [/\ben la calle\b/, 'Calle'], [/\b(?:con|en) (?:la )?computadora\b/, 'Computadora'],
   ] as const;
-  const priority = /\burgente\b|\bprioridad alta\b/.test(text) && !/\bno (?:es |tan |muy )?urgente\b|\bsin urgencia\b/.test(text) ? 'HIGH' : null;
+  const priority = recommendPriority(title);
   const due = /\b(pagar|pago|renovar)\b/.test(text) || hasExplicitDeadline(text);
   return {
     category: recommendCategory(title),

@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Check, LoaderCircle, Plus, Search, Settings2, SlidersHorizontal, Smartphone, Flag, X } from 'lucide-react';
 import { Brand } from './brand';
+import { PrioritySelect } from './priority-select';
 import { Personalization } from './personalization';
 import { Theme } from './theme';
 import { copy } from '@/lib/copy';
@@ -245,7 +246,7 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false,
                 {(task.timing?.dueTime || task.timing?.plannedTime) && <span className="bubble-meta">{task.timing?.dueTime && `Límite ${task.timing.dueRelation === 'BEFORE' ? 'antes de ' : ''}${formatTaskTime(task.timing, 'dueTime')}`}{task.timing?.plannedTime && ` Planeado ${formatTaskTime(task.timing, 'plannedTime')}`}</span>}
                 {task.followUpOn && <span className="bubble-meta">Seguimiento: {formatDate(task.followUpOn)}</span>}{task.repeat && <span className="bubble-meta">Se repite</span>}{task.reminders?.filter(row => row.state !== 'CANCELLED' || row.reason === 'PASSED').map(row => <span key={row.kind} className="bubble-meta schedule-summary">{row.state === 'PENDING' && row.dueAt ? `Aviso: ${new Intl.DateTimeFormat('es-MX', { dateStyle: 'short', timeStyle: 'short', timeZone: timezone }).format(new Date(row.dueAt))}` : row.state === 'SENT' ? 'Enviado al servicio push' : row.state === 'FAILED' ? 'Aviso fallido: puedes reprogramarlo' : row.state === 'PROCESSING' ? 'Preparando aviso' : reminderBlockExplanation(row.reason)}</span>)}
               </button>
-              <TaskActions task={task} busy={pending} onAction={action => void quickAction(task, action)} />
+              <PrioritySelect value={task.priority} disabled={pending} onChange={priority => { void mutate(`/api/tasks/${task.id}`, 'PATCH', { priority }); }}/><TaskActions task={task} busy={pending} onAction={action => void quickAction(task, action)} />
             </SwipeTask>)}
           </ul>}</div>
         </section>

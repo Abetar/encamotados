@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { LoaderCircle, Pencil, X } from 'lucide-react';
 import { categories } from '@/lib/categories';
 import type { ConversationResult, TaskCandidate } from '@/lib/interpretation/conversation';
+import { PrioritySelect } from './priority-select';
 import { PillSelect } from './pill-select';
 import { ReminderLeadControl } from './reminder-lead-control';
 import { RepeatControls } from './repeat-controls';
@@ -34,7 +35,7 @@ export function CaptureReview({ result, timezone, busy, error, onClose, onSave, 
       <fieldset disabled={busy} className="review-fieldset">
       <ul className="review-candidates">{tasks.map(task => <li key={task.key} className="review-candidate">
         <div className="review-candidate-heading"><strong>{task.title || 'Nuevo pendiente'}</strong><button type="button" className="icon-button" aria-label={`Editar ${task.title || 'nuevo pendiente'}`} onClick={() => setEditing(editing === task.key ? null : task.key)}><Pencil size={17}/></button><button type="button" className="icon-button" aria-label={`Descartar ${task.title || 'nuevo pendiente'}`} onClick={() => setTasks(values => values.filter(item => item.key !== task.key))}><X size={17}/></button></div>
-        <div className="review-pills"><span>{task.category}</span>{task.dueOn && <span>Límite: {task.dueOn}{task.timing?.dueTime && ` · ${task.timing.dueRelation === 'BEFORE' ? 'antes de ' : ''}${formatTaskTime(task.timing, 'dueTime')}`}</span>}{task.plannedOn && <span>Planeado: {task.plannedOn}{task.timing?.plannedTime && ` · ${formatTaskTime(task.timing, 'plannedTime')}`}</span>}{!task.dueOn && !task.plannedOn && (task.timing?.dueTime || task.timing?.plannedTime) && <span>Hora: {formatTaskTime(task.timing, task.timing.dueTime ? 'dueTime' : 'plannedTime')} · sin día</span>}</div>
+        <div className="review-pills"><PrioritySelect value={task.priority} disabled={busy} onChange={priority => update(task.key, { priority })}/><span>{task.category}</span>{task.dueOn && <span>Límite: {task.dueOn}{task.timing?.dueTime && ` · ${task.timing.dueRelation === 'BEFORE' ? 'antes de ' : ''}${formatTaskTime(task.timing, 'dueTime')}`}</span>}{task.plannedOn && <span>Planeado: {task.plannedOn}{task.timing?.plannedTime && ` · ${formatTaskTime(task.timing, 'plannedTime')}`}</span>}{!task.dueOn && !task.plannedOn && (task.timing?.dueTime || task.timing?.plannedTime) && <span>Hora: {formatTaskTime(task.timing, task.timing.dueTime ? 'dueTime' : 'plannedTime')} · sin día</span>}</div>
         {(task.dueOn || task.plannedOn) && <p className="interpretation-hint">{automaticReminders || task.timing?.reminderRequested ? deliveryReady ? 'Aviso solicitado: al guardar verás su horario o qué falta para programarlo.' : 'Aviso solicitado; falta configurar el envío del servidor. La fecha se guardará.' : 'Esta fecha organiza tu pendiente; todavía no hay un aviso activado.'}</p>}
         {!automaticReminders && <label className="check-option"><input type="checkbox" checked={Boolean(task.timing?.reminderRequested)} onChange={event => update(task.key, { timing: { timezone, ...task.timing, reminderRequested: event.target.checked } })}/>Avisarme de este pendiente</label>}
         {task.timing?.condition && <p className="review-condition">{task.timing.condition}</p>}

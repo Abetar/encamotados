@@ -14,3 +14,23 @@
 .capture-suggestion .pill-select-trigger > svg { color: var(--purple); }
 .bubble-category-icon { display: grid; place-items: center; width: 40px; height: 40px; margin-left: 8px; flex-shrink: 0; border-radius: 50%; background: var(--soft); color: var(--purple); }
 .is-done .bubble-category-icon { color: var(--muted); background: var(--surface); }
+
+/* Priority uses shape and color, with labels for assistive technology and tooltips. */
+.priority-select { display:inline-flex; flex-shrink:0; width:auto; vertical-align:middle; }
+.priority-select .pill-select { width:auto; }
+.priority-select .pill-select-trigger { min-height:44px; min-width:62px; width:auto; padding:8px 10px; gap:7px; background:var(--surface); }
+.priority-select .pill-select-trigger>span { display:flex; }
+.priority-level-high .pill-select-trigger { color:var(--priority-red,#b53240); background:var(--priority-soft,#fff0f1); }
+.priority-level-low .pill-select-trigger { color:var(--green); }
+.priority-select .pill-select-menu { left:0; right:auto; flex-direction:row; min-width:0; width:max-content; padding:6px; gap:4px; overflow:visible; }
+.priority-select .pill-select-option { position:relative; justify-content:center; padding:10px; width:44px; height:44px; gap:0; }
+.priority-select .pill-select-option>span { display:flex; }
+.priority-select .pill-select-option>svg { position:absolute; right:1px; bottom:0; width:11px; height:11px; }
+.priority-select .pill-select-option[aria-label=Baja] { color:var(--green); }
+.priority-select .pill-select-option[aria-label=Alta] { color:var(--priority-red,#b53240); }
+.pending-bubbles .swipe-task:has(.priority-select [aria-expanded=true]),.review-candidate:has(.priority-select [aria-expanded=true]) { position:relative; z-index:40; }
+.review-pills>.priority-select { padding:0; background:transparent; }
+@media(max-width:420px) { .pending-bubble>.priority-select .pill-select-trigger { min-width:48px; gap:2px; padding:8px 5px; } }
+
+.pending-bubbles .swipe-task:has(.priority-select [aria-expanded=true]) { overflow:visible; }
+.pending-bubble .priority-select .pill-select-menu { left:auto; right:0; }

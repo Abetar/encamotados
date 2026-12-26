@@ -7,7 +7,7 @@ import { interpretTask } from '@/lib/interpretation';
 import { capturePayload, type CaptureOverrides } from '@/lib/capture';
 import { CaptureSuggestions } from './capture-suggestions';
 import { inferredTiming, type TaskTiming } from '@/lib/timing';
-import { copy } from '@/lib/copy';
+import { PrioritySelect, type Priority } from './priority-select';
 import { PillSelect } from './pill-select';
 import { ReminderLeadControl } from './reminder-lead-control';
 import { RepeatControls } from './repeat-controls';
@@ -27,7 +27,7 @@ export function TaskDialog({ task, timezone, busy, error, mode = 'details', recu
   const [title, setTitle] = useState(existing?.title ?? '');
   const [chosenCategory, setChosenCategory] = useState(existing?.category ?? '');
   const [confirmDelete, setConfirmDelete] = useState(mode === 'delete');
-  const [priority, setPriority] = useState<string>(existing?.priority ?? 'NORMAL');
+  const [priority, setPriority] = useState<Priority>(existing?.priority ?? 'NORMAL');
   const [overrides, setOverrides] = useState<CaptureOverrides>({});
   const [dueOn, setDueOn] = useState(existing?.dueOn ?? '');
   const [plannedOn, setPlannedOn] = useState(existing?.plannedOn ?? '');
@@ -80,9 +80,9 @@ export function TaskDialog({ task, timezone, busy, error, mode = 'details', recu
       </details>
       <details className="task-extra-details" open={Boolean(existing?.description || existing?.estimateMinutes || existing?.priority === 'HIGH')}><summary>Notas y otros detalles</summary>
         <label>Notas<textarea name="description" maxLength={5000} rows={3} defaultValue={existing?.description} /></label>
-        <div className="form-grid"><label>Prioridad<PillSelect name="priority" label="Prioridad" value={existing ? priority : creation.priority} onChange={value => {
+        <div className="form-grid"><label>Prioridad<PrioritySelect value={existing ? priority : creation.priority} onChange={value => {
           if (existing) setPriority(value); else setOverrides({ ...overrides, priority: value as CaptureOverrides['priority'] });
-        }} options={Object.entries(copy.priority).map(([value, label]) => ({ value, label }))} /></label><label>Duración (minutos)<input type="number" min={1} max={1440} name="estimateMinutes" defaultValue={existing?.estimateMinutes ?? ''} placeholder="Sin estimar" /></label></div>
+        }} /></label><label>Duración (minutos)<input type="number" min={1} max={1440} name="estimateMinutes" defaultValue={existing?.estimateMinutes ?? ''} placeholder="Sin estimar" /></label></div>
       </details>
       {error && <p role="alert" className="alert">{error}</p>}
       <div className="dialog-actions">{existing && <button type="button" disabled={busy} className="text-button danger" onClick={() => { if (confirmDelete) void onDelete(); else setConfirmDelete(true); }}><Trash2 size={17} />{confirmDelete ? '¿Eliminar definitivamente?' : 'Eliminar'}</button>}<button className="button primary" disabled={busy}>{busy && <LoaderCircle size={18} className="spin" />}Guardar</button></div>
