@@ -230,7 +230,17 @@ model Thought {
   status ThoughtStatus @default(ACTIVE)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  updates ThoughtUpdate[]
   taskId String? @unique
   task Task? @relation(fields: [taskId], references: [id], onDelete: SetNull)
   @@index([ownerId, status, createdAt, id])
+}
+
+model ThoughtUpdate {
+  id String @id @default(uuid())
+  thoughtId String
+  thought Thought @relation(fields: [thoughtId], references: [id], onDelete: Cascade)
+  text String @db.VarChar(2000)
+  createdAt DateTime @default(now())
+  @@index([thoughtId, createdAt, id])
 }

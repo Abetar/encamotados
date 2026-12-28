@@ -1,11 +1,19 @@
 import 'server-only';
 import { db } from './db';
+import type {ThoughtUpdate} from '@/generated/prisma';
 /** Keep large brain dumps out of one monolithic JSON response buffer. */
 export function exportWithThoughts(ownerId:string,profile:object){
   async function* chunks(){
-    yield JSON.stringify(profile).slice(0,-1)+',"thoughts":[';
+    const json=JSON.stringify(profile);
+    yield json.slice(0,-1)+(json==='{}'?'':',')+'"thoughts":[';
     let after:string|undefined,first=true;
     for(;;){const rows=await db.thought.findMany({where:{ownerId,...(after?{id:{gt:after}}:{})},orderBy:{id:'asc'},take:200});
+      for(const row of rows){yield (first?'':',')+JSON.stringify(row);first=false;}
+      if(rows.length<200)break;after=rows[rows.length-1].id;
+    }
+    yield '],"thoughtUpdates":[';
+    after=undefined;first=true;
+    for(;;){const rows:ThoughtUpdate[]=await db.thoughtUpdate.findMany({where:{thought:{ownerId},...(after?{id:{gt:after}}:{})},orderBy:{id:'asc'},take:200});
       for(const row of rows){yield (first?'':',')+JSON.stringify(row);first=false;}
       if(rows.length<200)break;after=rows[rows.length-1].id;
     }

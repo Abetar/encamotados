@@ -1,2 +1,3 @@
 # Preserve the exact bytes of this already-applied migration (Prisma checksum).
 prisma/migrations/202612280001_thoughts/migration.sql -text
+prisma/migrations/202612280002_thought_updates/migration.sql -text
