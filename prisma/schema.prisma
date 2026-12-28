@@ -35,6 +35,7 @@ model User {
   accounts Account[]
   sessions Session[]
   tasks Task[]
+  thoughts Thought[]
   captureSubmissions CaptureSubmission[]
   reminderPreferences Json?
   reminders Reminder[]
@@ -97,6 +98,7 @@ model Task {
   recurrence Recurrence? @relation(fields: [recurrenceId], references: [id], onDelete: Cascade)
   occurrenceOn String? @db.VarChar(10)
   reminders Reminder[]
+  sourceThought Thought?
   @@unique([id, ownerId])
   @@unique([recurrenceId, occurrenceOn])
   @@index([ownerId, status, dueOn])
@@ -206,4 +208,29 @@ model ScheduleRefresh {
 model SchedulerState {
   id String @id
   nextCleanupAt DateTime
+}
+
+
+enum ThoughtStatus {
+  ACTIVE
+  ARCHIVED
+  CONVERTED
+}
+enum ThoughtImportance {
+  IMPORTANT
+  CALM
+}
+model Thought {
+  id String @id @default(uuid())
+  ownerId String
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  text String @db.VarChar(5000)
+  category String @default("Otros") @db.VarChar(60)
+  importance ThoughtImportance?
+  status ThoughtStatus @default(ACTIVE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  taskId String? @unique
+  task Task? @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  @@index([ownerId, status, createdAt, id])
 }

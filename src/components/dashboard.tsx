@@ -1,5 +1,6 @@
 'use client';
 import { reminderBlockExplanation, type RepeatSpec } from '@/lib/automation';
+import { MindInvitation } from './mind-invitation';
 import { SwipeTask } from './swipe-task';
 import { RepeatControls } from './repeat-controls';
 import { TaskScheduleDialog } from './task-schedule-dialog';
@@ -219,6 +220,7 @@ export function Dashboard({ tasks, name, today, timezone, deliveryReady = false,
         {error && <p role="alert" className="alert">{error}</p>}
 
         {!deliveryReady && tasks.some(task => task.reminders?.some(row => row.state === 'PENDING')) && <p className="reminder-setup-note">Avisos guardados. Falta configurar el servicio de envío. En Preferencias puedes revisar tus dispositivos.</p>}
+        <MindInvitation/>
         <ViewTabs value={view} onChange={setView} todayCount={selectTasks(tasks, 'today', today).length} />
 
         <section aria-label={copy.nav[view]} aria-busy={pending}>

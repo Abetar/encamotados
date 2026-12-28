@@ -3,13 +3,15 @@ import { z } from 'zod';
 import { db } from '@/lib/db';
 import { authorizeMutation, readBody } from '@/lib/http';
 import { getSession } from '@/lib/auth';
+import { exportWithThoughts } from '@/lib/thought-export';
 const preferences = z.object({ timezone: z.string().max(100).refine(value => { try { new Intl.DateTimeFormat('es-MX', { timeZone: value }); return true; } catch { return false; } }) }).strict();
 export async function GET() {
   try {
     const session = await getSession();
     if (!session?.user.id) return Response.json({ error: 'Inicia sesión' }, { status: 401 });
     const user = await db.user.findUnique({ where: { id: session.user.id }, select: { name: true, email: true, locale: true, timezone: true, reminderPreferences: true, tasks: true, recurrences: true, reminders: { select: { taskId: true, kind: true, state: true, dueAt: true, acceptedAt: true, reason: true } }, pushSubscriptions: { select: { label: true, createdAt: true } } } });
-    return Response.json(user, { headers: { 'Content-Disposition': 'attachment; filename="encamotados-datos.json"', 'Cache-Control': 'no-store' } });
+    if (!user) return new Response(null, { status: 404 });
+    return exportWithThoughts(session.user.id, user);
   } catch { return Response.json({ error: 'No pudimos exportar tus datos' }, { status: 503 }); }
 }
 export async function PATCH(request: Request) {

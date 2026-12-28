@@ -169,3 +169,14 @@ Validación:397 pruebas aprobadas,9DB omitidas; TypeScript previo aprobado. QA f
 Cierre: build final Webpack y TypeScript aprobados, avisos de ambigüedad conservados, sin ruta QA. Publicación directa autorizada.
 
 Corrección UX: menú de prioridad del TaskDialog se ancla al borde derecho del trigger y crece hacia dentro. QA con menú abierto en320/390/1280px: scrollWidth=clientWidth, scrollLeft0, menú dentro y sin overflow del documento. Solo CSS acotado al editor; fixture retirado.
+
+## Mi mente — implementación local (sin publicar)
+Implementación completa en docs/MI_MENTE.md: Thought independiente, captura durable, canvas/lista, filtros, edición/archivo y conversión idempotente por transacción. Sin IA ni dependencias nuevas; no usa parser/horarios/scheduler en captura. Migración aditiva 202612280001_thoughts aplicada únicamente a PostgreSQL local aislado; nunca a Neon. Suite421 aprobadas/9 previas omitidas; typecheck y build Webpack de producción aprobados, sin ruta QA. Sin commit/push/deploy por instrucción explícita del documento de esta iteración. Antes de publicar: autorización explícita para migrar producción y desplegar. QA temporal retirada. Continuar desde docs/MI_MENTE.md; no releer todo el historial.
+
+Mi mente móvil: conservar cabecera y enlace Mis pendientes al abrir el teclado; respetar safe-area-inset-top. Cambio CSS local, sin publicación. Pendiente verificación física.
+
+Mi mente — tres vistas: Lista con pills compactas; nueva vista Cerebro con núcleo, red esférica, rotación y zoom por gestos/rueda/botones; Canvas conservado. Sin dependencias ni migración adicional. Ver docs/MI_MENTE.md. QA320/390/escritorio con datos ficticios; pinch físico pendiente. Sin publicar.
+
+Cierre de tres vistas: build Webpack/TypeScript aprobado sin fixture QA. Regresión con maxWorkers=2: 422 aprobadas,15 integraciones opt-in omitidas (incluidas6Thought PostgreSQL ya verificadas en la iteración anterior); repetición tras timeout de una prueba Prisma existente bajo carga. Sin dependencias ni cambios de producción.
+
+PUBLICACIÓN AUTORIZADA: el usuario indicó «Me gusta, empuja Pro». Autoriza commit/push y despliegue de Mi mente completo (Canvas/Lista/Cerebro y arreglo de regreso móvil). Neon ya contiene202612280001_thoughts, finalizada y con checksum idéntico al SQL local; no se ejecutó migración productiva en esta publicación. Build Webpack/TypeScript aprobado y422 pruebas aprobadas/15 opt-in omitidas. Producción: https://encamotados.vercel.app; comprobar despliegue del nuevo HEAD tras push. No se extraen credenciales para consultar APIs.
