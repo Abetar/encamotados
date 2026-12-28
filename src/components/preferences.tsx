@@ -1,27 +1,20 @@
 'use client';
-import { clearThoughtDrafts } from '@/lib/thought-outbox';
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { signOut } from 'next-auth/react';
-import { NotificationPreferences } from './notification-preferences';
-import { revokeLocalPush } from '@/lib/push-client';
-import { PillSelect } from './pill-select';
-import { Clock3 } from 'lucide-react';
-export function Preferences({ timezone, ownerId }: { timezone: string; ownerId: string }) {
-  const router = useRouter();
-  const [message, setMessage] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [confirmation, setConfirmation] = useState('');
-  const [selectedTimezone, setSelectedTimezone] = useState(timezone);
-  async function update(method: string, body: unknown) {
-    setBusy(true); setMessage('');
-    try {
-      const result = await fetch('/api/account', { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      if (!result.ok) throw new Error((await result.json()).error);
-      if (method === 'DELETE') { try { clearThoughtDrafts(ownerId); } catch {}  await revokeLocalPush().catch(() => {}); await signOut({ callbackUrl: '/' }); }
-      else { setMessage('Preferencias guardadas.'); router.refresh(); }
-    } catch (error) { setMessage(error instanceof Error ? error.message : 'Revisa tu conexión'); }
-    finally { setBusy(false); }
-  }
-  return <div className="settings-stack"><section className="settings-card"><div className="settings-card-heading"><span className="settings-symbol" aria-hidden="true"><Clock3 size={21}/></span><div><h2>Tu horario</h2><p>Para que hoy signifique lo mismo para los dos.</p></div></div><form onSubmit={event => { event.preventDefault(); void update('PATCH', { timezone: new FormData(event.currentTarget).get('timezone') }); }}><label>Zona horaria<PillSelect name="timezone" label="Zona horaria" value={selectedTimezone} onChange={setSelectedTimezone} options={[...new Set([timezone, ...Intl.supportedValuesOf('timeZone')])].sort().map(value => ({ value, label: value.replaceAll('_', ' ') }))} /></label><div className="settings-form-footer"><small>Español de México</small><button className="button primary" disabled={busy}>Guardar horario</button></div></form>{message && <p role="status" className="settings-feedback">{message}</p>}</section><NotificationPreferences/><section className="settings-card settings-inline-card"><div><h2>Tus datos, contigo</h2><p>Llévate una copia de tu perfil, pendientes y pensamientos.</p></div><a href="/api/account" className="button secondary" download>Exportar datos</a></section><details className="settings-card settings-danger"><summary>Eliminar mi cuenta</summary><p>Se eliminarán tu perfil, sesiones, pendientes y pensamientos de forma permanente. Escribe ELIMINAR para confirmar.</p><label>Confirmación<input value={confirmation} onChange={e => setConfirmation(e.target.value)} autoComplete="off"/></label><button className="button secondary danger" disabled={busy || confirmation !== 'ELIMINAR'} onClick={() => void update('DELETE', { confirmation })}>Eliminar cuenta y pendientes</button></details></div>;
+import {clearThoughtDrafts} from '@/lib/thought-outbox';
+import {useState} from 'react';
+import {useRouter} from 'next/navigation';
+import {signOut} from 'next-auth/react';
+import Link from 'next/link';
+import {ArrowUpRight,Check,ChevronDown,Clock3,Download,Globe2,Languages,LoaderCircle,ShieldCheck,Smartphone,Trash2} from 'lucide-react';
+import {NotificationPreferences} from './notification-preferences';
+import {revokeLocalPush} from '@/lib/push-client';
+import {PillSelect} from './pill-select';
+export function Preferences({timezone,ownerId}:{timezone:string;ownerId:string}){
+ const router=useRouter();const[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[confirmation,setConfirmation]=useState(''),[selectedTimezone,setSelectedTimezone]=useState(timezone),[messageArea,setMessageArea]=useState<'timezone'|'account'>('timezone'),[failed,setFailed]=useState(false);
+ async function update(method:string,body:unknown){setBusy(true);setMessage('');setFailed(false);setMessageArea(method==='DELETE'?'account':'timezone');try{const result=await fetch('/api/account',{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!result.ok)throw new Error((await result.json()).error);if(method==='DELETE'){try{clearThoughtDrafts(ownerId);}catch{}await revokeLocalPush().catch(()=>{});await signOut({callbackUrl:'/'});}else{setMessage('Preferencias guardadas.');router.refresh();}}catch(error){setFailed(true);setMessage(error instanceof Error?error.message:'Revisa tu conexión');}finally{setBusy(false);}}
+ return <div className="settings-stack"><section id="horario" className="settings-card settings-timezone-card"><div className="settings-card-heading"><span className="settings-symbol" aria-hidden="true"><Clock3 size={23}/></span><div><h2>Tu día empieza aquí</h2><p>Para que hoy signifique lo mismo para los dos.</p></div></div>
+ <form onSubmit={event=>{event.preventDefault();void update('PATCH',{timezone:new FormData(event.currentTarget).get('timezone')});}}><label className="settings-timezone-field"><span><Globe2 size={15} aria-hidden="true"/>Zona horaria</span><PillSelect name="timezone" label="Zona horaria" value={selectedTimezone} onChange={setSelectedTimezone} disabled={busy} options={[...new Set([timezone,...Intl.supportedValuesOf('timeZone')])].sort().map(value=>({value,label:value.replaceAll('_',' ')}))}/></label><div className="settings-form-footer"><small className="settings-language"><Languages size={15} aria-hidden="true"/>Español de México</small><button className="button primary" disabled={busy||selectedTimezone===timezone}>{busy&&messageArea==='timezone'?<LoaderCircle size={16} className="spin"/>:<Check size={16}/>}Guardar horario</button></div></form>
+ {message&&messageArea==='timezone'&&<p role="status" className="settings-feedback" data-error={failed}>{message}</p>}</section><NotificationPreferences/>
+ <div id="cuenta" className="settings-account-grid"><section className="settings-card settings-data-card"><span className="settings-symbol settings-symbol-mint" aria-hidden="true"><Download size={23}/></span><h2>Tus datos, contigo</h2><p>Una copia de tu perfil, pendientes, pensamientos y actualizaciones.</p><a href="/api/account" className="settings-card-action" download>Descargar mis datos<Download size={16}/></a><small><ShieldCheck size={13}/>Solo la información de tu cuenta.</small></section>
+ <Link href="/instalar" className="settings-card settings-install-card"><span className="settings-symbol settings-symbol-peach" aria-hidden="true"><Smartphone size={23}/></span><h2>Siempre a la mano</h2><p>Agrega Encamotados al inicio de tu Android o iPhone.</p><span className="settings-card-action">Ver cómo instalar<ArrowUpRight size={16}/></span><small>Sin buscarla entre tus pestañas.</small></Link></div>
+ <details className="settings-card settings-danger"><summary><span className="settings-danger-icon"><Trash2 size={18}/></span><span><strong>Eliminar mi cuenta</strong><small>Una decisión permanente, sin prisas.</small></span><ChevronDown size={18}/></summary><div className="settings-danger-body"><p>Se eliminarán tu perfil, sesiones, pendientes, pensamientos y sus actualizaciones de forma permanente. Escribe ELIMINAR para confirmar.</p><label>Confirmación<input value={confirmation} onChange={event=>setConfirmation(event.target.value)} autoComplete="off" placeholder="ELIMINAR"/></label><button className="button secondary danger" disabled={busy||confirmation!=='ELIMINAR'} onClick={()=>void update('DELETE',{confirmation})}>{busy&&messageArea==='account'?<LoaderCircle size={16} className="spin"/>:<Trash2 size={16}/>}Eliminar mi cuenta</button>{message&&messageArea==='account'&&<p role="status" className="settings-feedback" data-error={failed}>{message}</p>}</div></details></div>;
 }
