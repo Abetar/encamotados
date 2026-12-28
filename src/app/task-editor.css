@@ -78,3 +78,5 @@
 .task-editor-footer { flex-wrap:wrap; }
 .task-editor .editor-delete-warning { flex:0 0 100%; font-size:.75rem; line-height:1.5; color:var(--priority-red,#b53240); margin:0; }
 .task-editor .editor-reminder-date-note { margin:0 0 12px; }
+/* The priority trigger sits at the right edge: grow the menu inward. */
+.task-editor .priority-select .pill-select-menu { left:auto; right:0; }
